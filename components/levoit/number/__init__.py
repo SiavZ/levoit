@@ -100,8 +100,8 @@ TYPE_RANGE = {
         CONF_ICON: "mdi:sleep",
         CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
     }),
-    # 5 = auto (MCU-decided), 1-4 = explicit fan level
-    "sleep_fan_level": (1.0, 5.0, 1.0, {
+    # 5 = auto (MCU-decided), 1-4 = explicit fan level, 0 = minimum (app: "Minimum")
+    "sleep_fan_level": (0.0, 5.0, 1.0, {
         CONF_ICON: "mdi:fan",
         CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
     }),
@@ -117,11 +117,11 @@ TYPE_RANGE = {
         CONF_ICON: "mdi:fan-clock",
         CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
     }),
-    "white_noise_fan_level": (1.0, 4.0, 1.0, {
+    "white_noise_fan_level": (0.0, 4.0, 1.0, {
         CONF_ICON: "mdi:fan",
         CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
     }),
-    "quick_clean_fan_level": (1.0, 5.0, 1.0, {
+    "quick_clean_fan_level": (0.0, 5.0, 1.0, {
         CONF_ICON: "mdi:fan",
         CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
     }),

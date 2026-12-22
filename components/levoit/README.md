@@ -582,7 +582,7 @@ On the Vital 100S / 200S, white noise is a step of Custom sleep in which the fan
 |---------|----|------------|-------------|
 | White Noise Preset | switch | `white_noise` | The step on/off **Vital 100S / 200S**. On the Sprout, this key turns the white noise sound on/off |
 | White Noise Minutes | number | `white_noise_min` | 1–239 min **Vital 100S / 200S** |
-| White Noise Fan Level | number | `white_noise_fan_level` | 1–4 **Vital 100S / 200S** |
+| White Noise Fan Level | number | `white_noise_fan_level` | 0–4, 0 = minimum **Vital 100S / 200S** |
 
 #### Filter Lifetime
 
@@ -592,7 +592,7 @@ On the Vital 100S / 200S, white noise is a step of Custom sleep in which the fan
 | Filter Life Left | sensor | `filter_life_left` | Remaining filter life as %. The component computes it from the accumulated CADR |
 | Filter Low | binary_sensor | `filter_low` | `on` when Filter Life % drops below 5% ⁽¹⁾ |
 | Current CADR | sensor | `current_cadr` | Calculated Clean Air Delivery Rate at current fan speed in m³/h ⁽¹⁾ |
-| Reset Filter Stats | button | `reset_filter_stats` | Reset the cumulative CADR and runtime counters. This restores Filter Life % to 100%. On Core200S, Eleva 300X and Vital Pet Pro, it also sends the MCU its own filter reset |
+| Reset Filter Stats | button | `reset_filter_stats` | Reset the cumulative CADR and runtime counters. This restores Filter Life % to 100%. On the Core 200S, 300S and 400S, Vital 100S and 200S, Eleva 300X, Vital Pet Pro and Superior 6000S, it also sends the MCU its own filter reset |
 
 > On every model, the component computes the filter percentage from the
 > accumulated CADR. No Levoit MCU reports it. The Core200S MCU keeps a counter

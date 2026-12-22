@@ -287,13 +287,26 @@ class LevoitDevice {
   // True where the MCU accepts a filter-counter reset of its own, in addition
   // to the ESP-side CADR counters. The Core200S does (01 E4 A5, captured from
   // the stock firmware); it does not report filter life back, so the ESP
-  // estimate stays authoritative for the sensor. The Eleva 300X takes
-  // 02 05 55 + 03 00, the frame its stock app sends; so does the Vital Pet Pro
+  // estimate stays authoritative for the sensor. The Core 300S / 400S take the
+  // same frame, the Vital 100S / 200S 02 05 55 + 03 00 (devices/Levoit Uart
+  // Communication.xlsx, "Commands and Responses" rows 24 and 60). The Eleva 300X
+  // takes that one too, the frame its stock app sends; so does the Vital Pet Pro
   // (devices/levoit-vital-pet-pro/uart/session23.txt). The Superior 6000S
   // takes 02 44 55 (devices/levoit-superior-6000s/uart/protocol_sheet_1.0.5.txt, c21).
   bool has_mcu_filter_reset() const {
-    return this->model_ == ModelType::CORE200S || this->model_ == ModelType::ELEVA300X ||
-           this->model_ == ModelType::VITALPETPRO || this->model_ == ModelType::SUPERIOR6000S;
+    switch (this->model_) {
+      case ModelType::CORE200S:
+      case ModelType::CORE300S:
+      case ModelType::CORE400S:
+      case ModelType::VITAL100S:
+      case ModelType::VITAL200S:
+      case ModelType::ELEVA300X:
+      case ModelType::VITALPETPRO:
+      case ModelType::SUPERIOR6000S:
+        return true;
+      default:
+        return false;
+    }
   }
   // Per-model facts a consumer would otherwise keep its own table of. Each
   // says why it is here:

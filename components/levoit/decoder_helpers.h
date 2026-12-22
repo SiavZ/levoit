@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <string>
 #include <cstdint>
 #include <cmath>
@@ -57,7 +58,8 @@ namespace levoit
 
     static inline uint32_t encode_room_size_raw(ModelType model, float m2)
     {
-      return static_cast<uint32_t>(std::round(m2 * room_size_factor(model)));
+      // The app starts at 100 sq ft, a little above the 9 m² of the entities
+      return static_cast<uint32_t>(std::round(std::max(m2, 100.0f / 10.764f) * room_size_factor(model)));
     }
 
     static inline float decode_room_size_m2(ModelType model, uint32_t raw)

@@ -1,0 +1,2 @@
+[levoit-vital][fix] Sprout LED ring
+the off command keeps the brightness and color temperature, as the app does ([`uart_dumps`](../../devices/levoit-sprout/uart/uart_dumps)), instead of 0; not tested on hardware

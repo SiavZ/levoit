@@ -70,7 +70,8 @@ namespace levoit
       {
       case CommandType::setSproutLedOff:
         ESP_LOGD(TAG_SPROUT_CMD, "setSproutLedOff");
-        return build_nightlight_command(0x00, 0x00, 0x0000);
+        // Off keeps the brightness and colour, as the app does (uart_dumps, "light off/on")
+        return build_nightlight_command(0x00, self->get_pending_led_bri(), self->get_pending_led_ct());
 
       case CommandType::setSproutLightNightlight:
       {

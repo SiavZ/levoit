@@ -261,7 +261,8 @@ static void test_room_size() {
   };
   for (const auto &c : cases) {
     Rig rig(c.model);
-    rig.device.on_number_command(NumberType::EFFICIENCY_ROOM_SIZE, c.sq_ft / 10.764f);
+    // 100 sq ft is 9 m² in the entities, which start there
+    rig.device.on_number_command(NumberType::EFFICIENCY_ROOM_SIZE, c.sq_ft == 100 ? 9.0f : c.sq_ft / 10.764f);
     Bytes want = std::string(c.model).rfind("CORE", 0) == 0 ? hex("01 E6 A5 00 02") : hex("02 02 55 00 02 01 02 03 02");
     want.push_back(c.raw & 0xFF);
     want.push_back(c.raw >> 8);
@@ -545,6 +546,52 @@ static void test_filter_led() {
   c200.device.begin();
   c200.device.publish_filter_stats_now();
   CHECK(leds(c200.platform) == std::vector<uint8_t>({0x00}));
+}
+
+// The filter reset of the app, and the one from the panel, where the MCU does
+// not report filter life. devices/Levoit Uart Communication.xlsx, "Commands and
+// Responses" rows 24, 60, 109 and 120.
+static void test_filter_reset() {
+  const struct {
+    const char *model;
+    const char *command;
+    const char *panel;
+  } cases[] = {
+      {"CORE300S", "01 E4 A5 00 00", "A5 22 EB 05 00 BE 01 E4 A5 00 00"},  // status_32_40.txt, 313.100
+      {"CORE400S", "01 E4 A5 00 00", "A5 22 EB 05 00 BE 01 E4 A5 00 00"},
+      {"VITAL100S", "02 05 55 00 03 00", "A5 22 10 07 00 00 02 05 55 00 03 01 00"},
+      {"VITAL200S", "02 05 55 00 03 00", "A5 22 10 07 00 00 02 05 55 00 03 01 00"},  // "Vital 200s" row 37
+  };
+  for (const auto &c : cases) {
+    Rig rig(c.model);
+    rig.device.note_number_state(NumberType::FILTER_LIFETIME_MONTHS, 6);
+    rig.device.begin();
+    CHECK(rig.device.has_mcu_filter_reset());
+    rig.device.sendCommand(CommandType::resetFilter);
+    CHECK(!rig.platform.tx.empty() &&
+          Bytes(rig.platform.tx.back().begin() + 6, rig.platform.tx.back().end()) == hex(c.command));
+    rig.device.set_filter_percent(50);
+    CHECK(std::lround(rig.host.sensors[SensorType::FILTER_LIFE_LEFT]) == 50);
+    Bytes panel = hex(c.panel);
+    levoit_finalize_message(panel, panel[2]);
+    rig.feed(panel, 1000);
+    CHECK(std::lround(rig.host.sensors[SensorType::FILTER_LIFE_LEFT]) == 100);
+  }
+  // No capture shows one for these
+  for (const char *model : {"CORE600S", "EVERESTAIR", "SPROUT"}) {
+    Rig rig(model);
+    CHECK(!rig.device.has_mcu_filter_reset());
+  }
+}
+
+// Off keeps the brightness and colour, as the app sends it
+// (devices/levoit-sprout/uart/uart_dumps, "light off/on", 1.471).
+static void test_sprout_light_off() {
+  Rig rig("SPROUT");
+  rig.device.sendSproutLightDirect(true, false, 0x26, 2600);
+  rig.device.sendCommand(CommandType::setSproutLedOff);
+  CHECK(Bytes(rig.platform.tx.back().begin() + 6, rig.platform.tx.back().end()) ==
+        hex("02 0B 55 00 01 01 00 02 01 26 03 02 28 0A"));
 }
 
 // The ACK bytes, as test_uart_integrity.py checked them against captures.
@@ -2232,14 +2279,15 @@ static void test_vitalpetpro_status() {
   CHECK(rig.host.binaries[BinarySensorType::POWER_BUTTON_HELD] == false);
 }
 
-// Vital 200S "White Noise" sleep step. No status capture of the 12 preference
-// tags is in the repo: this one is built from the tags and lengths in
-// docs/MCU_2.0.0_baseline.md 2.2 (0x20 before 0x1F, as on the wire) with the
-// values of the write in docs/STOCK_FIRMWARE_FINDINGS.md 4.3.
+// Vital 200S "White Noise" sleep step. Status from devices/Levoit Uart
+// Communication.xlsx, "Vital 200s" row 93; it holds the values of the write in
+// docs/STOCK_FIRMWARE_FINDINGS.md 4.3.
 static void test_vital_white_noise() {
-  Bytes push = hex("A5 22 10 2B 00 00 02 00 55 00 18 01 01 19 01 01 1A 02 05 00 1B 01 03 1C 01 01 1D 02 2D 00 1E 01 01 "
-                   "20 02 E0 01 1F 01 05 21 01 01 22 01 02 23 01 01");
-  levoit_finalize_message(push, 0x10);
+  const Bytes push =
+      hex("A5 22 8A 6C 00 B7 02 00 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 00 04 01 01 05 01 01 06 01 01 07 01 01 "
+          "08 01 00 09 01 02 0A 01 56 0B 02 15 00 0E 01 00 0F 01 00 10 02 38 04 11 02 00 00 12 01 00 13 01 00 16 01 00 "
+          "17 01 00 18 01 01 19 01 01 1A 02 05 00 1B 01 03 1C 01 01 1D 02 2D 00 1E 01 01 20 02 E0 01 1F 01 05 21 01 01 "
+          "22 01 02 23 01 01");
   // The payload of that documented write
   const Bytes write = hex("04 01 01 05 01 01 06 02 05 00 07 01 03 08 01 01 09 02 2D 00 0A 01 01 0B 01 05 "
                           "0C 02 E0 01 0D 01 01 0E 01 02 0F 01 01");
@@ -2278,6 +2326,20 @@ static void test_vital_white_noise() {
     Bytes want = write;
     want[22] = 0x04;
     CHECK(sent_payload(rig) == want);
+  }
+  {
+    // Row 119, quick clean at "Minimum" (0): the 0 is shown, and stays in the
+    // next write. White noise takes it too.
+    Rig rig("VITAL200S");
+    rig.feed(hex("A5 22 0E 6C 00 2B 02 00 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 00 04 01 01 05 01 01 06 01 01 07 "
+                 "01 01 08 01 00 09 01 01 0A 01 64 0B 02 01 00 0E 01 00 0F 01 00 10 02 07 01 11 02 00 00 12 01 01 13 01 "
+                 "00 16 01 00 17 01 00 18 01 01 19 01 01 1A 02 EF 00 1B 01 00 1C 01 01 1D 02 2A 00 1E 01 01 20 02 3F 00 "
+                 "1F 01 04 21 01 01 22 01 00 23 01 04"),
+             1000);
+    CHECK(rig.host.numbers[NumberType::QUICK_CLEAN_FAN_LEVEL] == 0);
+    rig.device.on_number_command(NumberType::WHITE_NOISE_FAN_LEVEL, 0);
+    CHECK(sent_payload(rig) == hex("04 01 01 05 01 01 06 02 EF 00 07 01 00 08 01 01 09 02 2A 00 0A 01 00 0B 01 04 "
+                                   "0C 02 3F 00 0D 01 01 0E 01 00 0F 01 04"));
   }
   {
     // Without the 12 preferences nothing can be sent: the entities go back
@@ -2647,6 +2709,8 @@ int main() {
   test_filter_accounting();
   test_wifi_led();
   test_filter_led();
+  test_filter_reset();
+  test_sprout_light_off();
   test_acks();
   test_version_guard();
   test_parser();

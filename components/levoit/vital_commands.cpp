@@ -421,8 +421,10 @@ namespace levoit
         // (04 01 00) - the app only resets non-genuine filters, so that pair is
         // the only reset sequence captured. The panel reset arrives the other
         // way as 02 05 55 + 03 01 00 (see decoder). The Vital Pet Pro app
-        // sends the same 03 00, alone (devices/levoit-vital-pet-pro/uart/session23.txt).
-        if (self->get_model() != ModelType::ELEVA300X && self->get_model() != ModelType::VITALPETPRO)
+        // sends the same 03 00, alone (devices/levoit-vital-pet-pro/uart/session23.txt),
+        // as does the Vital 100S / 200S app (devices/Levoit Uart Communication.xlsx,
+        // "Vital 200s" row 37).
+        if (!self->has_mcu_filter_reset())
         {
           ESP_LOGW(TAG_VITAL_CMD, "resetFilter: no MCU filter reset known for this model");
           return {};

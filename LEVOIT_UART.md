@@ -261,7 +261,7 @@ Each block is `[tag:1] [len:1] [value:len]`.
 | `0x07` | 1 | Display state | display on/off state | — |
 | `0x08` | 1 | Unknown | — | — |
 | `0x09` | 1 | AQI | `0x01`–`0x04` | `aqi` sensor |
-| `0x0A` | 1 | Air quality detail | `0x00`=sensor error, non-zero=ok | `error_message` |
+| `0x0A` | 1 | Air quality in percent | 100 at PM2.5 1, 86 at 21, 65 at 122 (sheet, "Vital 200s"); `0x00`=sensor error | `error_message` |
 | `0x0B` | 2 | PM2.5 | LE16 µg/m³ | `pm25` sensor |
 | `0x0C` | 2 | PM1.0 raw | LE16 raw count *(Sprout only)* | `pm1_0` sensor |
 | `0x0D` | 2 | PM10 raw | LE16 raw count *(Sprout only)* | `pm10` sensor |
@@ -276,11 +276,11 @@ Each block is `[tag:1] [len:1] [value:len]`.
 | `0x18` | 1 | Sleep mode type | — | — |
 | `0x19` | 1 | Quick clean enabled | `0x00`/`0x01` | — |
 | `0x1A` | 2 | Quick clean minutes | LE16 | — |
-| `0x1B` | 1 | Quick clean fan level | `0x01`–`0x04` | — |
+| `0x1B` | 1 | Quick clean fan level | `0x00`–`0x04`, `0x00`=minimum | — |
 | `0x1C` | 1 | White noise enabled *(Vital 100S / 200S)* | `0x00`/`0x01` | `white_noise` switch |
 | `0x1D` | 2 | White noise minutes | LE16 | `white_noise_min` number |
-| `0x1E` | 1 | White noise fan level | `0x01`–`0x04` | `white_noise_fan_level` number |
-| `0x1F` | 1 | Sleep fan level | — | — |
+| `0x1E` | 1 | White noise fan level | `0x00`–`0x04`, `0x00`=minimum | `white_noise_fan_level` number |
+| `0x1F` | 1 | Sleep fan level | `0x00`–`0x05`, `0x00`=minimum, `0x05`=auto | — |
 | `0x20` | 2 | Sleep mode minutes | LE16 | — |
 | `0x21` | 1 | Daytime enabled | `0x00`/`0x01` | — |
 | `0x22` | 1 | Daytime fan mode | — | — |
@@ -317,6 +317,7 @@ Each block is `[tag:1] [len:1] [value:len]`.
 | Timer set | `01 64 A2` | `{sec_b0, sec_b1, sec_b2, sec_b3}` | LE32 seconds |
 | Timer stop | `01 64 A2` | `{0x00, 0x00, 0x00, 0x00}` | |
 | Timer request | `01 65 A2` | — | request current timer |
+| Filter reset | `01 E4 A5` | `{0x00}` | Core200S, 300S and 400S ([sheet](./devices/Levoit%20Uart%20Communication.xlsx), "Commands and Responses" rows 24 and 109; [Core200S capture](./devices/levoit-core200s/uart/filter_reset.txt)). The MCU sends the same type for a reset on the panel |
 | Plasma | `01 E8 A5` | `{0x01}` = on, `{0x00}` = off | From stock firmware only, refer to [below](#plasma-01-e8-a5) |
 
 ### Plasma (`01 E8 A5`)
@@ -361,6 +362,7 @@ Vital commands use flat TLV payloads (the same tag/len/value format as status).
 | Timer set | `02 19 50` | `{01 04 b0 b1 b2 b3}` | tag01: LE32 seconds |
 | Timer stop | `02 19 50` | `{01 04 00 00 00 00}` | |
 | Timer request | `02 1A 50` | — | |
+| Filter reset | `02 05 55` | `{03 00}` | Vital 100S and 200S ([sheet](./devices/Levoit%20Uart%20Communication.xlsx), "Commands and Responses" rows 60 and 120, "Vital 200s" row 37). The MCU sends `{03 01 00}` for a reset on the panel |
 | Wi-Fi LED on | `02 18 50` | `{01 01 01  02 02 7D 00  03 02 7D 00  04 01 00}` | |
 | Wi-Fi LED off | `02 18 50` | `{01 01 00  02 02 F4 01  03 02 F4 01  04 01 00}` | |
 | Wi-Fi LED blink | `02 18 50` | `{01 01 02  02 02 F4 01  03 02 F4 01  04 01 00}` | |
@@ -487,7 +489,7 @@ The raw value is the time at high speed, in seconds, for a room of that size. Th
 
 The captures of the Core 600S, Vital 100S and Sprout contain only the raw values. The sizes come from the code of the app (6.0.30): for each model, the ratio of the two raw values is the ratio of the two limits, thus the raw values are these limits. The sheet also gives "9-58m2" for the Vital 100S, which agrees with neither limit exactly.
 
-The component rounds Core status values to the nearest whole m² before it publishes them.
+The component rounds Core status values to the nearest whole m² before it publishes them. It sends 100 ft² for each smaller size, thus also for 9 m², the minimum of the entities.
 
 ---
 
