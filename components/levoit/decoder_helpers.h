@@ -67,10 +67,11 @@ namespace levoit
 
     // Number entities send whole numbers, except these in hours: the Eleva quiet
     // window (21.5 = 21:30) and the Superior timer (1.75 = 1 h 45 min).
-    static inline bool number_keeps_fraction(ModelType model, NumberType type)
+    static inline float number_command_value(ModelType model, NumberType type, float value)
     {
-      return type == NumberType::QUIET_START || type == NumberType::QUIET_END ||
-             (type == NumberType::TIMER && model == ModelType::SUPERIOR6000S);
+      const bool hours = type == NumberType::QUIET_START || type == NumberType::QUIET_END ||
+                         (type == NumberType::TIMER && model == ModelType::SUPERIOR6000S);
+      return hours ? value : static_cast<float>(static_cast<uint32_t>(value));
     }
 
 } // namespace levoit

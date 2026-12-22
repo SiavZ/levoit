@@ -476,16 +476,18 @@ The raw value is the time at high speed, in seconds, for a room of that size. Th
 
 `raw = round(m² × 10.764 × factor)`, and `m² = raw / (10.764 × factor)`.
 
-| Model | Factor | Sizes and raw values in the captures |
-|-------|--------|--------------------------------------|
-| Core 300S | 3.15 | 100 ft² = 315, 400 ft² = 1260 ([sheet](./devices/Levoit%20Uart%20Communication.xlsx), "Response mapping Core Versions") |
-| Core 400S | 3.15 | No capture. The component uses the Core 300S factor |
-| Core 600S | 1.3 | 100 ft² = 130, 3186 ft² = 4142 ([dump](./devices/levoit-core600s/uart/core600s_dump.txt), 68.985 s and 67.245 s) |
-| Vital 100S | 1.32 | 100 ft² = 132, 600 ft² = 792 (sheet, "Response mapping Vital versions") |
-| Vital 200S | 1.3 | 100 ft² = 130, 1800 ft² = 2340 (sheet, "Vital 200s") |
-| Sprout | 1.89 | 100 ft² = 189, 630 ft² = 1191 ([dump](./devices/levoit-sprout/uart/uart_dumps), 22.454 s and 19.999 s) |
+| Model | Factor | Raw values in the capture | Limits in the VeSync app |
+|-------|--------|---------------------------|--------------------------|
+| Core 300S | 3.15 | 315 and 1260 ([sheet](./devices/Levoit%20Uart%20Communication.xlsx), "Response mapping Core Versions") | The sheet gives 100 and 400 ft² |
+| Core 200S, 400S | 3.15 | No capture. The component uses the Core 300S factor, which can be incorrect | |
+| Core 600S | 1.3 | 130 and 4142 ([dump](./devices/levoit-core600s/uart/core600s_dump.txt), 68.985 s and 67.245 s) | 100 and 3186 ft² (European version) |
+| Vital 100S | 1.32 | 132 and 792 (sheet, "Response mapping Vital versions") | 100 and 600 ft² (not the US versions) |
+| Vital 200S | 1.3 | 130 and 2340 (sheet, "Vital 200s") | 100 and 1800 ft² |
+| Sprout | 1.89 | 189 and 1191 ([dump](./devices/levoit-sprout/uart/uart_dumps), 22.454 s and 19.999 s) | 100 and 630 ft² (European version) |
 
-The sizes are the minimum and maximum of the VeSync app for each model. The captures contain only the raw values. The component rounds Core status values to the nearest whole m² before it publishes them.
+The captures of the Core 600S, Vital 100S and Sprout contain only the raw values. The sizes come from the code of the app (6.0.30): for each model, the ratio of the two raw values is the ratio of the two limits, thus the raw values are these limits. The sheet also gives "9-58m2" for the Vital 100S, which agrees with neither limit exactly.
+
+The component rounds Core status values to the nearest whole m² before it publishes them.
 
 ---
 

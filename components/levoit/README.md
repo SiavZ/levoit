@@ -621,9 +621,9 @@ Auto mode options per model:
 | C300S | Default / Quiet / Room Size | 9–50 m² (97–538 ft²) |
 | C400S | Default / Quiet / Room Size | 9–38 m² (97–409 ft²) |
 | C600S | Default / Quiet / Room Size / ECO | 9–147 m² (97–1,582 ft²), to 296 m² in the `_dev` configs |
-| V100S | Default / Quiet / Efficient | 9–56 m² (97–603 ft²) |
+| V100S | Default / Quiet / Efficient | 9–55 m² (97–592 ft²) |
 | V200S | Default / Quiet / Efficient | 9–167 m² (97–1,798 ft²) |
-| Sprout| Default / Quiet / Efficient | 9–59 m² (97–635 ft²) |
+| Sprout| Default / Quiet / Efficient | 9–58 m² (97–624 ft²) |
 | EverestAir| Default / Eco | — (no room-size setting) |
 | Vital Pet Pro | Quiet / Balanced / Performance | — (no room-size setting) |
 

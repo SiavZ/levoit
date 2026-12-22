@@ -68,12 +68,12 @@ static void test_helpers() {
   CHECK(format_duration_minutes(45) == "45 min");
   CHECK(format_duration_minutes(0) == "Off");
   CHECK(format_duration_seconds(90) == "1 min 30s");
-  // The fraction of an hour must reach the command: 0.25 h cut to 0 is timer off
-  CHECK(number_keeps_fraction(ModelType::SUPERIOR6000S, NumberType::TIMER));
-  CHECK(number_keeps_fraction(ModelType::ELEVA300X, NumberType::QUIET_START));
-  CHECK(number_keeps_fraction(ModelType::ELEVA300X, NumberType::QUIET_END));
-  CHECK(!number_keeps_fraction(ModelType::VITAL200S, NumberType::TIMER));
-  CHECK(!number_keeps_fraction(ModelType::SUPERIOR6000S, NumberType::HUMIDITY_TARGET));
+  // Hours keep the fraction: 0.25 h cut to 0 is timer off
+  CHECK(number_command_value(ModelType::SUPERIOR6000S, NumberType::TIMER, 1.75f) == 1.75f);
+  CHECK(number_command_value(ModelType::ELEVA300X, NumberType::QUIET_START, 21.5f) == 21.5f);
+  CHECK(number_command_value(ModelType::ELEVA300X, NumberType::QUIET_END, 6.5f) == 6.5f);
+  CHECK(number_command_value(ModelType::VITAL200S, NumberType::TIMER, 30.5f) == 30);
+  CHECK(number_command_value(ModelType::SUPERIOR6000S, NumberType::HUMIDITY_TARGET, 45.5f) == 45);
 }
 
 static void test_fan_modes() {

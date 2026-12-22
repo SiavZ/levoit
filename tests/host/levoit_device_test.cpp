@@ -224,6 +224,7 @@ static void test_core300s_plasma() {
 
   rig.feed(hex("A5 22 1F 17 00 74 01 32 40 00 00 00 01 01 00 01 01 64 01 01 00 01 01 00 00 01 AD 01 00"), 1000);
   CHECK(rig.host.switches[SwitchType::PLASMA] == true);
+  CHECK(rig.host.numbers[NumberType::EFFICIENCY_ROOM_SIZE] == 13);  // AD 01, whole m²
   rig.feed(hex("A5 22 22 17 00 72 01 32 40 00 00 00 01 01 00 01 00 64 01 01 00 01 01 00 00 01 AD 01 00"), 2000);
   CHECK(rig.host.switches[SwitchType::PLASMA] == false);
 
@@ -236,7 +237,8 @@ static void test_core300s_plasma() {
   CHECK(rig.platform.tx.back() == hex("A5 22 11 05 00 94 01 E8 A5 00 00"));
 }
 
-// Room sizes the app sent at its limits, in sq ft, and the raw values on the wire
+// The limits of the app in sq ft, and the raw values captured at them
+// (LEVOIT_UART.md, "Room Size Encoding")
 static void test_room_size() {
   const struct {
     const char *model;
@@ -254,7 +256,8 @@ static void test_room_size() {
       {"VITAL200S", 1800, 2340},
       {"CORE300S", 100, 315},
       {"CORE300S", 400, 1260},
-      {"CORE400S", 400, 1260},  // no capture of its own
+      {"CORE400S", 400, 1260},  // no capture of its own, nor the Core 200S
+      {"CORE200S", 400, 1260},
   };
   for (const auto &c : cases) {
     Rig rig(c.model);

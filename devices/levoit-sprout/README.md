@@ -26,7 +26,7 @@ steps that are particular to the Sprout.
 | Fan Speeds | 4 |
 | CADR (spec) | 144.5 m³/h |
 | Noise | 22–47 dB |
-| Room Size | 9-30 m² |
+| Room Size | 9–58 m² (97–624 ft²) |
 | ESPHome | 2026.6.0+ |
 
 ## Features
@@ -37,7 +37,7 @@ steps that are particular to the Sprout.
 |---------|------|-------|
 | Fan | fan | 4 speeds, presets: Manual / Auto |
 | Auto Mode | select | Default / Quiet / Efficient |
-| Auto Mode Room Size | number | 9–59 m² |
+| Auto Mode Room Size | number | 9–58 m² |
 | Auto Mode High Fan Time | text_sensor | Remaining high-speed runtime in efficient mode |
 | Display | switch | Toggle LED display |
 | Child Lock | switch | |

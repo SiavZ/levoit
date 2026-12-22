@@ -95,8 +95,7 @@ namespace esphome
         return;
       }
       value = this->normalize_room_size(value);
-      const bool fractional = parent_ && number_keeps_fraction(parent_->get_model(), this->type_);
-      float state = fractional ? value : static_cast<float>(static_cast<uint32_t>(value));
+      float state = parent_ ? number_command_value(parent_->get_model(), this->type_, value) : value;
       // Optimistic update for HA UI
       this->publish_state(state);
       

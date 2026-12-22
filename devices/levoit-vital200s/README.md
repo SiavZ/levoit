@@ -23,7 +23,7 @@ the Vital 200S.
 | Fan Speeds | 4 |
 | CADR (spec) | 415 m³/h |
 | Noise | 23–58 dB |
-| Room Size | 9–87 m² (97–936 ft²) |
+| Room Size | 9–167 m² (97–1,798 ft²) |
 | ESPHome | 2026.6.0+ |
 | PM Sensor | PM1003 |
 
