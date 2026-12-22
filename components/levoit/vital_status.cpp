@@ -596,6 +596,12 @@ namespace levoit
           brightness = sprout_nightlight_bri / 100.0f;
         }
 
+        // The unit keeps its values while off. The next command repeats them, also after an ESP restart
+        if (sprout_breathing_on && sprout_breathing_params_known)
+          self->set_pending_led(sprout_breathing_max, sprout_breathing_ct);
+        else if (sprout_nightlight_bri > 0)
+          self->set_pending_led(sprout_nightlight_bri, sprout_nightlight_ct);
+
         // Update light entity (also keeps LIGHT_MODE select in sync if still registered)
         self->publish_sprout_light(led_on, brightness, 0.0f, sprout_breathing_on);
         self->publish_select(SelectType::LIGHT_MODE,

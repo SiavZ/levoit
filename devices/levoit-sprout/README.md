@@ -104,7 +104,8 @@ or reverse?
 | LED Ring | light | Decorative front LED ring: on/off, brightness, color temperature (2000–3500 K) and the effect "Breathing". The brightness is also the maximum of the breathing |
 | LED Brightness Min | number | Minimum brightness of the breathing (0–100 %) |
 | LED Breathing Time (s) | number | Breathing cycle duration in seconds (1–10) |
-| White Noise Sound | select | Off, or one of the names in `sounds` (MP3 files from `data/`, the ESP32 plays them through I2S). Not in the builder file |
+| White Noise Sound | select | Off, or one of the names in `sounds` (MP3 files from `data/`, the ESP32 plays them through I2S). In the builder file, the names are "Sound 01" to "Sound 15", and the ESP32 plays nothing |
+| White Noise | switch | Only in the builder file. It sends the white noise command to the MCU, and the ESP32 plays nothing |
 | White Noise Volume | number | Playback volume (0–255). The ESP32 controls it, not the MCU |
 | Last MCU Event | text_sensor | Last async event from MCU (button press, white noise state change, cover) |
 | Cover Open | binary_sensor | Filter cover/door open sensor |

@@ -185,6 +185,7 @@ class LevoitDevice {
   void set_pending_filter_pct(uint8_t pct) { pending_filter_pct_ = pct > 100 ? 100 : pct; }
   uint8_t  get_pending_led_bri() const { return pending_led_bri_; }
   uint16_t get_pending_led_ct()  const { return pending_led_ct_; }
+  void set_pending_led(uint8_t bri_pct, uint16_t ct_k) { pending_led_bri_ = bri_pct; pending_led_ct_ = ct_k; }
   uint16_t get_pending_aqi() const { return pending_aqi_; }
   // Filter accounting (#162). The filter wears by speed-weighted seconds: a
   // second at full CADR counts 1, a second at a speed that moves half the
@@ -432,7 +433,7 @@ class LevoitDevice {
   LevoitState state_;
   std::unique_ptr<lv600s::Controls> lv600s_;
   uint32_t lv600s_poll_at_{0};
-  // Last commanded LED values — set by sendSproutLightDirect, read by build_sprout_command
+  // Last commanded or reported LED values, read by build_sprout_command
   uint8_t  pending_led_bri_{100};    // 0–100 percent
   uint16_t pending_led_ct_{3500};    // Kelvin
   // Last AQI value to push to MCU display — set by send_aqi_to_mcu, read by setSproutAqiScale

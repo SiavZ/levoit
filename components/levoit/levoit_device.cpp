@@ -129,8 +129,7 @@ namespace levoit
         void LevoitDevice::sendSproutLightDirect(bool on, bool breathing, uint8_t bri_pct, uint16_t ct_k)
         {
             // Store values so build_sprout_command reads them instead of number states
-            this->pending_led_bri_ = bri_pct;
-            this->pending_led_ct_ = ct_k;
+            this->set_pending_led(bri_pct, ct_k);
             if (!on) {
                 this->sendCommand(setSproutLedOff);
             } else if (breathing) {

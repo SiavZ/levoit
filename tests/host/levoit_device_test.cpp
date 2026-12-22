@@ -587,11 +587,32 @@ static void test_filter_reset() {
 // Off keeps the brightness and colour, as the app sends it
 // (devices/levoit-sprout/uart/uart_dumps, "light off/on", 1.471).
 static void test_sprout_light_off() {
-  Rig rig("SPROUT");
-  rig.device.sendSproutLightDirect(true, false, 0x26, 2600);
-  rig.device.sendCommand(CommandType::setSproutLedOff);
-  CHECK(Bytes(rig.platform.tx.back().begin() + 6, rig.platform.tx.back().end()) ==
-        hex("02 0B 55 00 01 01 00 02 01 26 03 02 28 0A"));
+  const Bytes off = hex("02 0B 55 00 01 01 00 02 01 26 03 02 28 0A");
+  {
+    Rig rig("SPROUT");
+    rig.device.sendSproutLightDirect(true, false, 0x26, 2600);
+    rig.device.sendCommand(CommandType::setSproutLedOff);
+    CHECK(Bytes(rig.platform.tx.back().begin() + 6, rig.platform.tx.back().end()) == off);
+  }
+  // After an ESP restart the values come from the status: 1.908, light off
+  Bytes status = hex("A5 22 10 00 00 00 02 00 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 02 04 01 04 05 01 04 06 01 01 "
+                     "07 01 01 08 01 00 09 01 04 0B 02 41 06 0C 02 26 05 0D 02 D0 07 0E 01 00 0F 01 02 10 02 A7 04 11 02 "
+                     "4D 04 12 01 01 16 01 00 24 04 00 26 28 0A 25 06 00 05 BE 0A 2B 49 26 01 00 27 02 B4 07");
+  status[3] = status.size() - 6;
+  levoit_finalize_message(status, 0x10);
+  {
+    Rig rig("SPROUT");
+    rig.feed(status, 1000);
+    rig.device.sendCommand(CommandType::setSproutLedOff);
+    CHECK(Bytes(rig.platform.tx.back().begin() + 6, rig.platform.tx.back().end()) == off);
+  }
+  {
+    Rig rig("SPROUT");
+    status[status.size() - 13] = 0x01;  // breathing on
+    levoit_finalize_message(status, 0x11);
+    rig.feed(status, 1000);
+    CHECK(rig.device.get_pending_led_bri() == 0x49 && rig.device.get_pending_led_ct() == 0x0ABE);
+  }
 }
 
 // The ACK bytes, as test_uart_integrity.py checked them against captures.
