@@ -74,9 +74,9 @@ order and must not expect the IDs to increase monotonically.
 | `0x19` | 1   | Quick-clean enabled                              | publishes switch + caches     | `switch.…_quick_clean_preset`              |
 | `0x1A` | 2   | Quick-clean minutes LE16                         | publishes number + caches     | `number.…_quick_clean_minutes`             |
 | `0x1B` | 1   | Quick-clean fan                                  | publishes number + caches     | `number.…_quick_clean_fan_level`           |
-| `0x1C` | 1   | White-noise enabled                              | caches (no entity — refer to §7) | —                                          |
-| `0x1D` | 2   | White-noise minutes LE16                         | caches (no entity)            | —                                          |
-| `0x1E` | 1   | White-noise fan                                  | caches (no entity)            | —                                          |
+| `0x1C` | 1   | White-noise enabled                              | publishes switch + caches     | `switch.…_white_noise_preset`              |
+| `0x1D` | 2   | White-noise minutes LE16                         | publishes number + caches     | `number.…_white_noise_minutes`             |
+| `0x1E` | 1   | White-noise fan                                  | publishes number + caches     | `number.…_white_noise_fan_level`           |
 | `0x1F` | 1   | Sleep fan                                        | publishes number + caches     | `number.…_sleep_fan_level_5_auto`          |
 | `0x20` | 2   | Sleep minutes LE16                               | publishes number + caches     | `number.…_sleep_mode_minutes`              |
 | `0x21` | 1   | Daytime enabled                                  | publishes switch + caches     | `switch.…_daytime_preset`                  |
@@ -97,20 +97,15 @@ them, so they never run on a Vital.
 
 ### 2.4 Discrepancies vs `LEVOIT_UART.md`
 
-The upstream protocol primer gives fixed lengths for several TLVs.
-These lengths are different from what the wire emits on MCU 2.0.0:
+The upstream protocol primer gives a fixed length for each TLV.
+One length is different from what the wire emits on MCU 2.0.0:
 
 | TLV   | LEVOIT_UART.md says | Wire is | Notes                                              |
 |-------|---------------------|---------|----------------------------------------------------|
 | `0x00`| 4 bytes             | 1 byte  | Device ID on Vital 200S Pro is a single byte (`0x02`) |
-| `0x1A`| 1 byte              | 2 bytes | Quick-clean minutes is LE16                        |
-| `0x1D`| 1 byte              | 2 bytes | White-noise minutes is LE16                        |
-| `0x20`| 1 byte              | 2 bytes | Sleep-mode minutes is LE16                         |
 
 The existing parser uses the **wire length byte** (`len_code`), not
-the fixed lengths of the specification. Thus all four decode correctly
-today. A future update to `LEVOIT_UART.md` can give the actual lengths
-for this MCU revision.
+the fixed lengths of the specification. Thus the tag decodes correctly.
 
 ---
 
@@ -568,7 +563,7 @@ The table ranks the gaps by user-visible utility (high → low).
 | # | Gap                                                                          | Source                                                                              | Suggested entity                                                                                 | Effort         | Utility       | Status                                                                                                                         |
 |---|------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------|----------------|---------------|--------------------------------------------------------------------------------------------------------------------------------|
 | 1 | Sleep / QC / DT cluster SET — writable cluster fields                        | CMD `02 02 55` tags `0x04..0x0F` (§4)                                               | Writable entities for sleep type / fan / min, QC enabled / fan / min, DT enabled / mode / level | 1–2 h          | High          | **CLOSED.** 9 writable entities, all routing through `setBulkPrefs`. Refer to `LevoitSwitch` / `LevoitNumber` / `LevoitSelect` configs in `devices/levoit-vital200s/`. |
-| 1a | Bulk-prefs SET — WN cluster (TLVs `0x1C`/`0x1D`/`0x1E`)                     | CMD `02 02 55` tags `0x08`/`0x09`/`0x0A`                                            | Writable entities for wn_enabled / wn_min / wn_fan                                               | 15 min         | None for Vital 200S Pro | **NOT IMPLEMENTED.** Vital 200S Pro has no white-noise hardware. The cluster is cache-only on this model and echoed back unchanged in every `setBulkPrefs` write (the MCU still requires all 12 TLVs in the bulk frame, per §4). Future Sprout work would add these entities and reuse the same SET path. |
+| 1a | Bulk-prefs SET — WN cluster (TLVs `0x1C`/`0x1D`/`0x1E`)                     | CMD `02 02 55` tags `0x08`/`0x09`/`0x0A`                                            | Writable entities for wn_enabled / wn_min / wn_fan                                               | 15 min         | Medium        | **CLOSED.** White noise on a Vital is a step of Custom sleep with a fan level and a time (`devices/commands_vital_sleep_conf.png`). 3 writable entities route through `setBulkPrefs`, in `devices/levoit-vital200s/white-noise.yaml` until a release has them. Not tested on hardware. |
 | 2 | Auto-mode profile (TLV `0x12`)                                               | `0x12` status push                                                                  | sensor or text_sensor; meaning unclear (likely a sub-state of `0x0F`)                            | 15 min         | Low–Medium    | OPEN — currently logged only.                                                                                                  |
 | 3 | Wi-Fi LED state read-back (TLV `0x16`)                                       | `0x16` status push                                                                  | switch or sensor; component sets the LED through `setWifiLed*` but never reads it                    | 15 min         | Low           | OPEN — currently logged only.                                                                                                  |
 | 4 | Display state vs Display illuminated (TLV `0x07` vs `0x06`)                  | `0x07` status push                                                                  | possibly a `_display_state` sensor distinguishing "off / dim / full / forced-off-by-light-detect" | 15 min         | Low           | OPEN — `0x07` currently logged only.                                                                                           |
@@ -580,7 +575,7 @@ The table ranks the gaps by user-visible utility (high → low).
 The single high-priority gap (#1, bulk-prefs SET) is now CLOSED.
 The remaining open gaps (#2, #3, #4, #5, #7) are incremental polish,
 or they require new MCU channels that are not identified yet. Gap #1a
-(WN cluster) is a Sprout-tracked item, not a Vital 200S Pro gap.
+(WN cluster) is closed too.
 
 ---
 
@@ -613,11 +608,11 @@ sequence below.
 Step 9 closes the gate. By §4.3, the gate-close write flips only TLV
 `0x18`. TLVs `0x19..0x23` keep the values from steps 1–8.
 
-Every bulk write **keeps the existing MCU values** of the three
-white-noise TLVs (`0x1C` / `0x1D` / `0x1E`). These TLVs have no
-writable entity on this model, and the SET payload echoes the cache
-value back. It is not necessary to set them in a restore-to-baseline
-sequence.
+The sequence does not change the three white-noise TLVs (`0x1C` /
+`0x1D` / `0x1E`): each bulk write sends their current values back. To
+restore them too, set `switch.…_white_noise_preset`,
+`number.…_white_noise_minutes` and `number.…_white_noise_fan_level`
+before step 9.
 
 ---
 

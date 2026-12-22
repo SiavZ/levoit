@@ -1,0 +1,18 @@
+# Vital 200S white noise: a step of Custom sleep in which the fan runs at a set
+# level for a time. The options are newer than the last release; this moves to
+# common.yaml after the release has them.
+switch:
+  - platform: levoit
+    levoit: levoitvital200
+    name: "White Noise Preset"
+    type: white_noise
+
+number:
+  - platform: levoit
+    levoit: levoitvital200
+    name: "White Noise Minutes"
+    type: white_noise_min
+  - platform: levoit
+    levoit: levoitvital200
+    name: "White Noise Fan Level"
+    type: white_noise_fan_level

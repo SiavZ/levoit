@@ -133,7 +133,7 @@ Not captured yet: filter reset.
 
 | Key | Meaning | Values seen |
 |-----|---------|-------------|
-| `01` | TBD | 1, 2, 3 |
+| `01` | TBD. Constant within each of the 19 recordings, and the app writes it back unchanged with `02`–`04`. Possibly the auto preference: to settle it, record the UART while the app changes that setting | 1, 2, 3 |
 | `02` | adaptive start, all modes (powers on/off by air quality; VeSync describes it as cloud-only, so the MCU may only store it) | 0/1 |
 | `03` | dynamic manual (manual speed jumps to turbo on pollution), Manual mode only | 0/1 |
 | `04` | dynamic sleep, Sleep mode only | 0/1 |

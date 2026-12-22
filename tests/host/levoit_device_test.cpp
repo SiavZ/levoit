@@ -208,6 +208,26 @@ static void test_core300s_capture() {
   CHECK(rig.device.state().fan.power == 0 && rig.device.state().fan.speed == 1);
 }
 
+// Plasma, "Third capture" in status_32_40.txt: offset 6 follows the panel button.
+static void test_core300s_plasma() {
+  Rig rig("CORE300S");
+  // No status yet, and the 18-byte layout has no plasma: nothing is sent
+  rig.device.on_switch_command(SwitchType::PLASMA, true);
+  CHECK(rig.platform.tx.empty());
+  CHECK(rig.host.switches.count(SwitchType::PLASMA) == 1 && rig.host.switches[SwitchType::PLASMA] == false);
+
+  rig.feed(hex("A5 22 1F 17 00 74 01 32 40 00 00 00 01 01 00 01 01 64 01 01 00 01 01 00 00 01 AD 01 00"), 1000);
+  CHECK(rig.host.switches[SwitchType::PLASMA] == true);
+  rig.feed(hex("A5 22 22 17 00 72 01 32 40 00 00 00 01 01 00 01 00 64 01 01 00 01 01 00 00 01 AD 01 00"), 2000);
+  CHECK(rig.host.switches[SwitchType::PLASMA] == false);
+
+  // The command is from the stock firmware (LEVOIT_UART.md), not from a capture
+  messageUpCounter = 0x10;
+  rig.platform.tx.clear();
+  rig.device.on_switch_command(SwitchType::PLASMA, true);
+  CHECK(rig.platform.tx.size() == 1 && rig.platform.tx.front() == hex("A5 22 10 05 00 94 01 E8 A5 00 01"));
+}
+
 // A command from the host: the requested value is in the state at once, the
 // frame goes out well formed.
 static void test_command() {
@@ -692,6 +712,29 @@ static void test_lv600s_status_guard() {
   CHECK(purifier.host.fan_reports == 0 && purifier.host.sensors.count(SensorType::HUMIDITY) == 0);
 }
 
+// Fault names from the stock service codes (devices/levoit-lv600s/PROTOCOL.md,
+// "Fault diagnostics"), on the panel-mode-timer.csv push at 2230 ms with
+// payload byte 15 changed and the checksum recomputed.
+static void test_lv600s_fault_names() {
+  const struct { uint8_t raw; const char *text; } cases[] = {
+      {1, "E1: Dry-run protection (11601000)"},
+      {5, "MCU code 5 (11014000)"},
+      {6, "E6: Communication fault (11607000)"},
+      {9, "Unknown MCU fault (raw 9)"},
+      {0, "No reported MCU fault"},
+  };
+  Rig rig("LV600S");
+  uint32_t now = 0;
+  for (const auto &c : cases) {
+    auto push = hex("A5 02 30 18 00 77 01 11 41 00 38 00 01 01 00 00 64 00 64 29 14 01 05 01 00 00 00 00 00 00");
+    push[25] = c.raw;
+    levoit_finalize_message(push, push[2]);
+    rig.feed(push, ++now);
+    CHECK(rig.host.texts[TextSensorType::ERROR_MESSAGE] == c.text);
+    CHECK(rig.host.binaries[BinarySensorType::MCU_FAULT] == (c.raw != 0));
+  }
+}
+
 static void test_lv600s_shared_commands() {
   Rig rig("LV600S");
   auto &device = rig.device;
@@ -903,6 +946,7 @@ static void test_superior_capture() {
   CHECK(rig.host.binaries[BinarySensorType::DRY_ACTIVE] == true);
   CHECK(rig.host.switches[SwitchType::AUTO_DRY_POWER_OFF] == true);
   CHECK(rig.device.get_dry_remaining() == 7199); // tag 14: 1F 1C, excluding auto-dry flag
+  CHECK(rig.host.sensors[SensorType::DRY_REMAINING] == 7199);
   // Repeated off while drying: the unchanged push is suppressed during grace,
   // but neither the core nor the host may optimistically report power off.
   const int reports = rig.host.fan_reports;
@@ -920,6 +964,7 @@ static void test_superior_capture() {
   CHECK(rig.host.fan_power == 0 && rig.host.fan_speed == 0 && rig.host.fan_mode == 0);
   CHECK(rig.host.binaries[BinarySensorType::HUMIDIFYING] == false);
   CHECK(rig.host.binaries[BinarySensorType::DRY_ACTIVE] == false);
+  CHECK(rig.host.sensors[SensorType::DRY_REMAINING] == 0); // tag 14 still says 07 1C
   CHECK(rig.host.switches[SwitchType::AUTO_DRY_POWER_OFF] == false);
   CHECK(rig.host.texts[TextSensorType::MCU_VERSION] == "1.0.9");
 }
@@ -2121,6 +2166,71 @@ static void test_vitalpetpro_status() {
   CHECK(rig.host.binaries[BinarySensorType::POWER_BUTTON_HELD] == false);
 }
 
+// Vital 200S "White Noise" sleep step. No status capture of the 12 preference
+// tags is in the repo: this one is built from the tags and lengths in
+// docs/MCU_2.0.0_baseline.md 2.2 (0x20 before 0x1F, as on the wire) with the
+// values of the write in docs/STOCK_FIRMWARE_FINDINGS.md 4.3.
+static void test_vital_white_noise() {
+  Bytes push = hex("A5 22 10 2B 00 00 02 00 55 00 18 01 01 19 01 01 1A 02 05 00 1B 01 03 1C 01 01 1D 02 2D 00 1E 01 01 "
+                   "20 02 E0 01 1F 01 05 21 01 01 22 01 02 23 01 01");
+  levoit_finalize_message(push, 0x10);
+  // The payload of that documented write
+  const Bytes write = hex("04 01 01 05 01 01 06 02 05 00 07 01 03 08 01 01 09 02 2D 00 0A 01 01 0B 01 05 "
+                          "0C 02 E0 01 0D 01 01 0E 01 02 0F 01 01");
+  auto sent_payload = [](const Rig &rig) {
+    const Bytes *f = rig.platform.last_with(0x02, 0x55);
+    return f == nullptr ? Bytes{} : Bytes(f->begin() + 10, f->end());
+  };
+  {
+    Rig rig("VITAL200S");
+    rig.feed(push, 1000);
+    CHECK(rig.host.switches.count(SwitchType::WHITE_NOISE) == 1 && rig.host.switches[SwitchType::WHITE_NOISE]);
+    CHECK(rig.host.numbers[NumberType::WHITE_NOISE_MIN] == 45);
+    CHECK(rig.host.numbers[NumberType::WHITE_NOISE_FAN_LEVEL] == 1);
+  }
+  {
+    Rig rig("VITAL200S");
+    rig.feed(push, 1000);
+    rig.device.on_switch_command(SwitchType::WHITE_NOISE, false);
+    Bytes want = write;
+    want[15] = 0x00;
+    CHECK(sent_payload(rig) == want);
+  }
+  {
+    // 0x2D -> 0x2A, the captured change (devices/commands_vital_sleep_conf.png, "WHITE NOISE")
+    Rig rig("VITAL200S");
+    rig.feed(push, 1000);
+    rig.device.on_number_command(NumberType::WHITE_NOISE_MIN, 42);
+    Bytes want = write;
+    want[18] = 0x2A;
+    CHECK(sent_payload(rig) == want);
+  }
+  {
+    Rig rig("VITAL200S");
+    rig.feed(push, 1000);
+    rig.device.on_number_command(NumberType::WHITE_NOISE_FAN_LEVEL, 4);
+    Bytes want = write;
+    want[22] = 0x04;
+    CHECK(sent_payload(rig) == want);
+  }
+  {
+    // Sprout: still the sound command, no bulk write
+    Rig sprout("SPROUT");
+    sprout.device.on_switch_command(SwitchType::WHITE_NOISE, true);
+    CHECK(sprout.platform.last_with(0x07, 0x55) != nullptr);
+    CHECK(sprout.platform.last_with(0x02, 0x55) == nullptr);
+  }
+  {
+    // Same tags on a Pet Pro: none of the three
+    Rig petpro("VITALPETPRO");
+    petpro.feed(push, 1000);
+    CHECK(petpro.host.fan_reports == 1);
+    CHECK(petpro.host.switches.count(SwitchType::WHITE_NOISE) == 0);
+    CHECK(petpro.host.numbers.count(NumberType::WHITE_NOISE_MIN) == 0);
+    CHECK(petpro.host.numbers.count(NumberType::WHITE_NOISE_FAN_LEVEL) == 0);
+  }
+}
+
 // Every command the builder makes, byte for byte as the stock ESP sent it
 static void test_vitalpetpro_commands() {
   Rig rig("VITALPETPRO");
@@ -2437,6 +2547,7 @@ int main() {
   test_superior_sheet_commands();
   test_superior_mcu_2_0_11_capture();
   test_core300s_capture();
+  test_core300s_plasma();
   test_command();
   test_dedup();
   test_refused_command();
@@ -2451,6 +2562,7 @@ int main() {
   test_parser();
   test_lv600s_captures();
   test_lv600s_status_guard();
+  test_lv600s_fault_names();
   test_lv600s_shared_commands();
   test_lv600s_deferred_fan_cancelled();
   test_oasismist_status();
@@ -2459,6 +2571,7 @@ int main() {
   test_classic300s_status();
   test_classic300s_commands();
   test_classic300s_timer();
+  test_vital_white_noise();
   test_vitalpetpro_status();
   test_vitalpetpro_commands();
   test_vitalpetpro_filter();

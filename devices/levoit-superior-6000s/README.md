@@ -38,11 +38,12 @@ share. This page has the information that is particular to the Superior 6000S.
 |----------|--------|-------|
 | `fan` | — | on/off, speeds **1–9**, modes Manual / Sleep / Auto / Humidity / Dry |
 | `number` | `humidity_target` | target relative humidity (%) |
-| `number` | `timer` | **hours**, 0–12, 0 = off (refer to the note below) |
+| `number` | `timer` | **hours**, 0–12 in steps of 15 minutes, 0 = off (refer to the note below) |
 | `sensor` | `humidity` | measured RH (%) |
 | `sensor` | `temperature` | measured temperature (°C) |
 | `sensor` | `filter_life_mcu` | filter (wick) life as the MCU reports it; `filter_low` is on below 5 % |
 | `sensor` | `timer_current` | hours remaining |
+| `sensor` | `dry_remaining` | seconds left of the running drying cycle, 0 when none runs. In [`dry-remaining.yaml`](./dry-remaining.yaml) until a release has it. Not tested on hardware |
 | `select` | `auto_profile` | 50% / 55%: the target of the Auto mode |
 | `select` | `humidity_subtype` | Smart / Fan, in Humidity mode |
 | `select` | `dry_level` | Low / High — refer to the note below |

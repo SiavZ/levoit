@@ -19,4 +19,5 @@ esp32:
 
 packages:
   common: !include common.yaml
+  dry_remaining: !include dry-remaining.yaml
   source: !include ../packages/source_local.yaml

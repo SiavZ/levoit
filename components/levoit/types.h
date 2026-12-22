@@ -41,7 +41,8 @@ namespace levoit
             DYNAMIC_MANUAL = 14,      // Eleva 300X: manual speed jumps to turbo on pollution (CMD 02 21 55 key 03)
             DYNAMIC_SLEEP = 15,       // Eleva 300X: dynamic sleep (CMD 02 21 55 key 04)
             AUTO_OFF = 16,            // OasisMist 450S, Classic 300S: auto-off (CMD 01 E5 A5); the MCU does not report it
-            SELF_CLEAN = 17           // Vital Pet Pro: pre-filter self clean running (CMD 02 07 55: 01 start, 02 pause; status TLV 0x2E)
+            SELF_CLEAN = 17,          // Vital Pet Pro: pre-filter self clean running (CMD 02 07 55: 01 start, 02 pause; status TLV 0x2E)
+            PLASMA = 18               // Core 300S with the 19-byte status 01 32 40: offset 6 (CMD 01 E8 A5)
         };
         // SwitchType aliases (flat namespace)
         static constexpr SwitchType DISPLAY = SwitchType::DISPLAY;
@@ -61,6 +62,7 @@ namespace levoit
         static constexpr SwitchType DYNAMIC_SLEEP = SwitchType::DYNAMIC_SLEEP;
         static constexpr SwitchType AUTO_OFF = SwitchType::AUTO_OFF;
         static constexpr SwitchType SELF_CLEAN = SwitchType::SELF_CLEAN;
+        static constexpr SwitchType PLASMA = SwitchType::PLASMA;
 
         enum class NumberType : uint8_t
         {
@@ -89,6 +91,8 @@ namespace levoit
             WARM_LEVEL = 22,            // LV600S: retained warm mist level (0–3)
             AUTO_CLEAN_TIME = 23,       // Vital Pet Pro: auto clean time of day, minutes after midnight (ESP side; a time entity in ESPHome)
             AUTO_CLEAN_AFTER = 24,      // Vital Pet Pro: Auto: clean once this % of the filter is used since the last clean (ESP side)
+            // No flat alias: that name is SelectType::WHITE_NOISE_FAN_LEVEL below
+            WHITE_NOISE_FAN_LEVEL = 25, // Vital 100S/200S: fan level of the white noise sleep step (TLV 0x1E)
         };
         // Note: indices 0-11 must stay stable (serialized to preferences)
         // NumberType aliases (flat namespace)
@@ -137,6 +141,7 @@ namespace levoit
             TVOC_LEVEL = 16,    // Vital Pet Pro: TVOC level 1–4 (status TLV 0x31)
             SELF_CLEAN_REMAINING = 17, // Vital Pet Pro: seconds left of the running self clean (status TLV 0x2F)
             AUTO_CLEAN_FILTER_USED = 18, // Vital Pet Pro: % of the filter used since the last self clean (ESP side)
+            DRY_REMAINING = 19,  // Superior 6000S: seconds left of the running drying cycle, 0 when none runs (status TLV 0x14)
         };
         // SensorType aliases (flat namespace)
         static constexpr SensorType AQI = SensorType::AQI;
@@ -158,6 +163,7 @@ namespace levoit
         static constexpr SensorType TVOC_LEVEL = SensorType::TVOC_LEVEL;
         static constexpr SensorType SELF_CLEAN_REMAINING = SensorType::SELF_CLEAN_REMAINING;
         static constexpr SensorType AUTO_CLEAN_FILTER_USED = SensorType::AUTO_CLEAN_FILTER_USED;
+        static constexpr SensorType DRY_REMAINING = SensorType::DRY_REMAINING;
 
         enum class BinarySensorType : uint8_t {
             FILTER_LOW = 0,
@@ -358,6 +364,9 @@ namespace levoit
             setSelfCleanStart,        // CMD=02 07 55 PAY=01 01 01 (resumes a paused run)
             setSelfCleanPause,        // CMD=02 07 55 PAY=01 01 02
             setDisplaySetting,        // CMD=02 19 55 PAY=01 01 <on> 02 01 <mode> 03 04 <start> 04 04 <end>
+            // Core 300S with plasma
+            setPlasmaOn,              // CMD=01 E8 A5 PAY=01
+            setPlasmaOff,             // CMD=01 E8 A5 PAY=00
             COMMAND_TYPE_MAX
 
             // dedicated command for setSleepModeCustom
@@ -450,6 +459,8 @@ namespace levoit
                 "setSelfCleanStart",
                 "setSelfCleanPause",
                 "setDisplaySetting",
+                "setPlasmaOn",
+                "setPlasmaOff",
             };
             static_assert(
                 sizeof(names) / sizeof(names[0]) == COMMAND_TYPE_MAX,

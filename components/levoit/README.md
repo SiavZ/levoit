@@ -564,6 +564,7 @@ Pet mode and the app's Auto plus scenes are not on the MCU. Nothing reaches the 
 | Child Lock | switch | `child_lock` | Disable physical buttons on the device |
 | Light Detect | switch | `light_detect` | Auto-dim display when ambient light is low **Vital Series + Core 600S + EverestAir + Eleva 300X** |
 | Night Light | select | `nightlight` | Night light brightness: Off / Mid / Full **Core200S + Classic 300S** |
+| Plasma | switch | `plasma` | Plasma on/off (CMD `01 E8 A5`, status `01 32 40` offset 6). The off value is inferred, and the command has not been tested on hardware. Nothing is sent to a unit that does not report plasma **Core 300S with a plasma button** |
 
 #### Timer
 
@@ -572,6 +573,16 @@ Pet mode and the app's Auto plus scenes are not on the MCU. Nothing reaches the 
 | Timer | number | `timer` | Run timer in minutes |
 | Timer Set | text_sensor | `timer_duration_initial` | Originally set timer as a readable string (for example "2h 30 min") |
 | Timer Remaining | text_sensor | `timer_duration_remaining` | Time left on the active timer (for example "1h 15 min") |
+
+#### Custom Sleep: White Noise
+
+On the Vital 100S / 200S, white noise is a step of Custom sleep in which the fan runs at a set level for a time. The MCU applies these settings only when the sleep mode type (`sleep_preference`) is not Default. Nothing is sent until the MCU has reported all 12 sleep settings; no capture shows that a Vital 100S does. Not tested on hardware.
+
+| Feature | Type | Config Key | Description |
+|---------|----|------------|-------------|
+| White Noise Preset | switch | `white_noise` | The step on/off **Vital 100S / 200S**. On the Sprout, this key turns the white noise sound on/off |
+| White Noise Minutes | number | `white_noise_min` | 1–239 min **Vital 100S / 200S** |
+| White Noise Fan Level | number | `white_noise_fan_level` | 1–4 **Vital 100S / 200S** |
 
 #### Filter Lifetime
 

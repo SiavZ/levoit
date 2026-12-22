@@ -385,15 +385,27 @@ namespace levoit
           break;
         case 0x1C:
           ESP_LOGV(TAG_VITAL, "WhiteNoiseEnabled=%u", (unsigned)t.value_u32);
-          if (self != nullptr) self->update_bulk_pref(0x1C, t.value_u32);
+          if (self != nullptr) {
+            if (self->has_white_noise_step())
+              self->publish_switch(SwitchType::WHITE_NOISE, t.value_u32 == 1);
+            self->update_bulk_pref(0x1C, t.value_u32);
+          }
           break;
         case 0x1D:
           ESP_LOGV(TAG_VITAL, "WhiteNoiseMinutes=%u", (unsigned)t.value_u32);
-          if (self != nullptr) self->update_bulk_pref(0x1D, t.value_u32);
+          if (self != nullptr) {
+            if (self->has_white_noise_step())
+              self->publish_number(NumberType::WHITE_NOISE_MIN, t.value_u32);
+            self->update_bulk_pref(0x1D, t.value_u32);
+          }
           break;
         case 0x1E:
           ESP_LOGV(TAG_VITAL, "WhiteNoiseFanLevel=%u", (unsigned)t.value_u32);
-          if (self != nullptr) self->update_bulk_pref(0x1E, t.value_u32);
+          if (self != nullptr) {
+            if (self->has_white_noise_step())
+              self->publish_number(NumberType::WHITE_NOISE_FAN_LEVEL, t.value_u32);
+            self->update_bulk_pref(0x1E, t.value_u32);
+          }
           break;
         case 0x1F:
           ESP_LOGV(TAG_VITAL, "SleepFanLevel=%u", (unsigned)t.value_u32);

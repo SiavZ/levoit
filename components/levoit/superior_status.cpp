@@ -173,6 +173,8 @@ namespace levoit
             have_dry_active = true;
             dry_active = (dry_active_flag == 1);
             self->publish_binary_sensor(BinarySensorType::DRY_ACTIVE, dry_active);
+            // An idle unit still reports a time here, but no cycle counts it down
+            self->publish_sensor(SensorType::DRY_REMAINING, dry_active ? dry_remaining : 0);
 
             // Dry level: 01=Low(idx 0), 02=High(idx 1)
             if (dry_level >= 1 && dry_level <= 2 &&

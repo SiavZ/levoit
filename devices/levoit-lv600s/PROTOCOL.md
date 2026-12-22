@@ -154,5 +154,6 @@ temperature.
 | 6 | E6, communication fault | 11607000 |
 
 E6 and raw value 6 were observed together on the isolated bench setup. The
-assembled unit reported 0 in normal operation. The component exposes other
-nonzero values as raw codes. A disconnected or stale MCU reports unknown status.
+assembled unit reported 0 in normal operation. The component shows the
+names and service codes above, and any other value as a raw code. A
+disconnected or stale MCU reports unknown status.

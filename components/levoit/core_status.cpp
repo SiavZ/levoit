@@ -190,7 +190,7 @@ namespace levoit
     // Core 300S status CMD 01 32 40: the 18-byte 01 30 40 layout with one byte
     // inserted at offset 6, so every later field sits one byte further on.
     //   [5]  selected manual speed 1-3 (kept while off and in auto)
-    //   [6]  unknown, 0x00 in every frame seen
+    //   [6]  plasma, 0x00/0x01, follows the panel's plasma button
     //   [7]  display backlight right now, 0x00/0x64 (lights for ~3 s on a
     //        button press even with the display set to off)
     //   [8]  display setting, 0x00=off 0x01=on
@@ -224,6 +224,7 @@ namespace levoit
       uint16_t pm25_raw = (payload[13] << 8) | payload[12];
       float pm25 = static_cast<float>(pm25_raw);
       bool child_lock = payload[14] != 0;
+      self->publish_switch(SwitchType::PLASMA, payload[6] != 0);
       uint8_t fan_auto_mode = payload[15];
       uint16_t efficency_area = (payload[17] << 8) | payload[16];
       float efficency_area_m2 = decode_core_room_size_m2(efficency_area);

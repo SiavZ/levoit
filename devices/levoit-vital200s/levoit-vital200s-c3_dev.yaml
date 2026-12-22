@@ -15,4 +15,5 @@ esp32:
 
 packages:
   common: !include common.yaml
+  white_noise: !include white-noise.yaml
   source: !include ../packages/source_local.yaml

@@ -71,6 +71,10 @@ switch:
     type: light_detect
   - platform: levoit
     levoit: dev
+    name: "plasma"
+    type: plasma
+  - platform: levoit
+    levoit: dev
     name: "quick_clean"
     type: quick_clean
   - platform: levoit
@@ -167,6 +171,10 @@ sensor:
     levoit: dev
     name: "filter_life_mcu"
     type: filter_life_mcu
+  - platform: levoit
+    levoit: dev
+    name: "dry_remaining"
+    type: dry_remaining
   - platform: levoit
     levoit: dev
     name: "aqi_index"
@@ -317,6 +325,10 @@ number:
     levoit: dev
     name: "white_noise_min"
     type: white_noise_min
+  - platform: levoit
+    levoit: dev
+    name: "white_noise_fan_level_number"
+    type: white_noise_fan_level
   - platform: levoit
     levoit: dev
     name: "sleep_mode_min"

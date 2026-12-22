@@ -14,7 +14,7 @@ A5  <type>  <cmd0> <cmd1> <cmd2>  <len>  [payload...]  <checksum>
 |-----------|-------|
 | `0x22`    | SEND (ESP→MCU) |
 | `0x12`    | ACKN (MCU→ESP, Core/Vital) |
-| `0x52`    | RESP (MCU→ESP, Core 600S) |
+| `0x52`    | RESP (ESP→MCU on the Core 600S and Sprout, MCU→ESP on the Superior 6000S) |
 
 The HLA shows decoded frames as:
 

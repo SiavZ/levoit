@@ -381,6 +381,15 @@ namespace levoit
                 host_->switch_changed(type, last);
                 return;
             }
+            // Only units with the plasma button report plasma (status 01 32 40);
+            // without a report, nothing is sent and the switch goes back.
+            bool plasma = false;
+            if (type == SwitchType::PLASMA && !this->state_.get_switch(type, plasma))
+            {
+                ESP_LOGW(TAG, "This unit has not reported a plasma state");
+                host_->switch_changed(type, false);
+                return;
+            }
             // The requested value is the state until the MCU reports back,
             // which is what the builders read through try_get_switch_state.
             this->state_.set_switch(type, state);
@@ -421,7 +430,10 @@ namespace levoit
                 break;
 
             case SwitchType::WHITE_NOISE:
-                this->sendCommand(state ? setSproutWhiteNoiseOn : setSproutWhiteNoiseOff);
+                if (this->has_white_noise_step())
+                    this->sendCommand(setBulkPrefs);
+                else
+                    this->sendCommand(state ? setSproutWhiteNoiseOn : setSproutWhiteNoiseOff);
                 break;
 
             case SwitchType::LED_RING:
@@ -458,6 +470,10 @@ namespace levoit
 
             case SwitchType::AUTO_OFF:
                 this->sendCommand(state ? setAutoOffOn : setAutoOffOff);
+                break;
+
+            case SwitchType::PLASMA:
+                this->sendCommand(state ? setPlasmaOn : setPlasmaOff);
                 break;
 
             default:
@@ -617,6 +633,12 @@ namespace levoit
                 this->sendCommand(setBulkPrefs);
                 break;
 
+            case NumberType::WHITE_NOISE_MIN:
+            case NumberType::WHITE_NOISE_FAN_LEVEL:
+                if (this->has_white_noise_step())
+                    this->sendCommand(setBulkPrefs);
+                break;
+
             case NumberType::LED_BRIGHTNESS_MIN:
             case NumberType::LED_SPEED:
                 this->sendCommand(setSproutLightBreathing);
@@ -656,7 +678,7 @@ namespace levoit
                 break;
 
             default:
-                // WHITE_NOISE_MIN, USED_CADR, TOTAL_RUNTIME:
+                // USED_CADR, TOTAL_RUNTIME:
                 // ESP-side values, nothing to send to the MCU
                 break;
             }

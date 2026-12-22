@@ -38,7 +38,7 @@ Main reference: [protocol sheet](https://docs.google.com/spreadsheets/d/1vSKuPWY
 
 ```
 [0]  0xA5          start byte
-[1]  msg_type      0x22=SEND  0x12=ACK  0x52=ACK (Core600S / Sprout)
+[1]  msg_type      0x22=SEND  0x12=ACK  0x52=ACK (ESP, Core600S / Sprout) or refusal (MCU, Superior 6000S)
 [2]  counter       increments per sent packet, starts at 0x10; MCU echoes ESP's counter
 [3]  length        number of bytes after the checksum byte: msg.size() - 6
 [4]  0x00          reserved
@@ -62,7 +62,8 @@ Main reference: [protocol sheet](https://docs.google.com/spreadsheets/d/1vSKuPWY
 |-------|------|-----------|-------|
 | `0x22` | SEND | both | Normal message carrying payload |
 | `0x12` | ACK  | both | Acknowledgement, minimal or no payload |
-| `0x52` | ACK  | MCU→ESP | Core600S and Sprout — replaces `0x12` with trailing `0x01` |
+| `0x52` | ACK  | ESP→MCU | Core600S — replaces `0x12`, with trailing `0x01` ([dump](./devices/levoit-core600s/uart/core600s_dump.txt)). Sprout — one frame, before the `0x12` for a `02 08 55` event ([dump](./devices/levoit-sprout/uart/uart_dumps)) |
+| `0x52` | Refusal | MCU→ESP | Superior 6000S — `A5 52 27 04 00 21 02 30 55 35` answers an ACK sent as `01 30 55` for a `02 30 55` status ([`dry_controls.txt`](./devices/levoit-superior-6000s/uart/dry_controls.txt), 64 times) |
 
 ### `0x22` CMD Families
 
@@ -272,13 +273,13 @@ Each block is `[tag:1] [len:1] [value:len]`.
 | `0x17` | 1 | Dark detected | ambient light sensor | — |
 | `0x18` | 1 | Sleep mode type | — | — |
 | `0x19` | 1 | Quick clean enabled | `0x00`/`0x01` | — |
-| `0x1A` | 1 | Quick clean minutes | duration | — |
+| `0x1A` | 2 | Quick clean minutes | LE16 | — |
 | `0x1B` | 1 | Quick clean fan level | `0x01`–`0x04` | — |
-| `0x1C` | 1 | White noise enabled | `0x00`/`0x01` | — |
-| `0x1D` | 1 | White noise minutes | duration | — |
-| `0x1E` | 1 | White noise fan level | `0x01`–`0x04` | — |
+| `0x1C` | 1 | White noise enabled *(Vital 100S / 200S)* | `0x00`/`0x01` | `white_noise` switch |
+| `0x1D` | 2 | White noise minutes | LE16 | `white_noise_min` number |
+| `0x1E` | 1 | White noise fan level | `0x01`–`0x04` | `white_noise_fan_level` number |
 | `0x1F` | 1 | Sleep fan level | — | — |
-| `0x20` | 1 | Sleep mode minutes | — | — |
+| `0x20` | 2 | Sleep mode minutes | LE16 | — |
 | `0x21` | 1 | Daytime enabled | `0x00`/`0x01` | — |
 | `0x22` | 1 | Daytime fan mode | — | — |
 | `0x23` | 1 | Daytime fan level | `0x01`–`0x04` | — |
@@ -314,13 +315,14 @@ Each block is `[tag:1] [len:1] [value:len]`.
 | Timer set | `01 64 A2` | `{sec_b0, sec_b1, sec_b2, sec_b3}` | LE32 seconds |
 | Timer stop | `01 64 A2` | `{0x00, 0x00, 0x00, 0x00}` | |
 | Timer request | `01 65 A2` | — | request current timer |
-| Plasma | `01 E8 A5` | `{0x01}` = on | From stock firmware only, refer to [below](#plasma-01-e8-a5) |
+| Plasma | `01 E8 A5` | `{0x01}` = on, `{0x00}` = off | From stock firmware only, refer to [below](#plasma-01-e8-a5) |
 
 ### Plasma (`01 E8 A5`)
 
 This information comes from the stock ESP firmware of a Core 300S
-(`VS_WFON_APR_LAP-C302S-WGC_AE`, built Feb 2025). This project has not sent the
-command to a purifier yet.
+(`VS_WFON_APR_LAP-C302S-WGC_AE`, built Feb 2025). The `plasma` switch sends it,
+but only after the unit has reported a plasma state. This project has not tested
+the command on a purifier yet.
 
 That unit confirms the state: offset 6 of the [19-byte `01 32 40` status](#core-300s--cmd-01-32-40-19-bytes)
 follows the panel's plasma button. The button sends no frame of its own.

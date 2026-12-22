@@ -1,0 +1,10 @@
+# Plasma, for Core 300S units with a plasma button (seen on a LAP-C302S-WGC).
+# The option is newer than the last release; this moves to common.yaml after the
+# release has it. Other units never report plasma, so it starts disabled.
+switch:
+  - platform: levoit
+    levoit: levoitcore300
+    name: "Plasma"
+    type: plasma
+    icon: mdi:flash
+    disabled_by_default: true
