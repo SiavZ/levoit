@@ -4,7 +4,7 @@
 
 Air purifier with 4 fan speeds. Unlike other Levoit models, the Sprout has two unique hardware features:
 
-- **White noise** — plays one of 15 built-in sounds stored as MP3s on the ESP32 flash (SPIFFS `assets` partition). The ESP32, not the MCU, controls the volume and the sound selection.
+- **White noise** — the stock firmware plays one of 15 built-in sounds. This firmware plays up to 6 MP3 files from the ESP32 flash (SPIFFS `assets` partition). The repository contains no sounds: [add your own](#audio-files). The ESP32, not the MCU, controls the volume and the sound selection.
 - **LED ring** — decorative RGB light ring on the front, with two modes: nightlight (static color + brightness) and breathing (pulsing).
 
 The Sprout uses the Vital flat-TLV protocol (`CMD=02 00 55`) as a base. It adds Sprout-specific extensions for the LED ring, white noise, PM sensors and MCU async events.
@@ -101,14 +101,10 @@ or reverse?
 
 | Feature | Type | Notes |
 |---------|------|-------|
-| LED Ring | switch | Decorative front LED ring on/off (restores nightlight mode) |
-| Light Mode | select | Off / Nightlight / Breathing |
-| LED Brightness | number | Nightlight brightness AND breathing max brightness (0–4095 LE16) |
-| LED Color Temperature | number | Nightlight color temperature (0–255, default 58) |
-| LED Brightness Min | number | Breathing mode minimum brightness (0–255) |
-| LED Breathing Time | number | Breathing cycle duration in seconds (1–10) |
-| White Noise | switch | Enable / disable white noise playback |
-| White Noise Sound | select | Off / sound 1–6 (MP3 files from `data/`, the ESP32 plays them through I2S) |
+| LED Ring | light | Decorative front LED ring: on/off, brightness, color temperature (2000–3500 K) and the effect "Breathing". The brightness is also the maximum of the breathing |
+| LED Brightness Min | number | Minimum brightness of the breathing (0–100 %) |
+| LED Breathing Time (s) | number | Breathing cycle duration in seconds (1–10) |
+| White Noise Sound | select | Off, or one of the names in `sounds` (MP3 files from `data/`, the ESP32 plays them through I2S). Not in the builder file |
 | White Noise Volume | number | Playback volume (0–255). The ESP32 controls it, not the MCU |
 | Last MCU Event | text_sensor | Last async event from MCU (button press, white noise state change, cover) |
 | Cover Open | binary_sensor | Filter cover/door open sensor |
@@ -143,7 +139,9 @@ Before you build `levoit-sprout.yaml` or `levoit-sprout-s3.yaml`:
 
 ### Audio Files
 
-The firmware supports up to 6 MP3 files (`100001.mp3` – `100006.mp3`). Put them in `devices/levoit-sprout/data/` before you build.
+The firmware supports up to 6 MP3 files (`100001.mp3` – `100006.mp3`). Put them in `devices/levoit-sprout/data/` before you build. The repository does not contain these files.
+
+The `sounds` list in the device YAML gives each file its name, in the order of the file numbers. It has two names. For more files, add their names there.
 
 | File | 
 |------|

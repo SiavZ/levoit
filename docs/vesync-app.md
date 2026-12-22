@@ -23,7 +23,8 @@ that model.
 |---|---|
 | Timer longer than 12 hours, or in single minutes | The time wheel of the app goes to 23 h 59 min (LV131S: 11 h 59 min). The firmware goes to 12 hours, in steps of 30 minutes on most models. No capture is necessary |
 | Update of the MCU firmware (`updateFirmwareV2`, plugin `mcuFw`) | Record it if the app offers an update for the MCU. The VeSync server selects the models |
-| Error codes (`errorCode`, `device_error_code`) | Record the UART while the app shows an error. This needs a unit with a real fault. The LV600S and the Classic 300S show the fault code. The Vital 100S, Vital 200S, EverestAir and Sprout show a sensor error only. On the Core 300S, 400S and 600S the Error entity always shows `Ok`. The other models show nothing |
+| Filter reset | Reset the filter in the app. No capture shows this command on the Core 600S, EverestAir and Sprout: there, the button resets only the filter data on the ESP |
+| Error codes (`errorCode`, `device_error_code`) | Record the UART while the app shows an error. This needs a unit with a real fault. The LV600S and the Classic 300S show the fault code. The Vital 100S and Vital 200S show a sensor error only. The EverestAir and Sprout have the same entity, but no capture of them contains this status byte. On the Core 300S, 400S and 600S the Error entity always shows `Ok`. The other models show nothing |
 
 ## Air purifiers
 
@@ -53,6 +54,7 @@ that model.
 | App feature | Record this |
 |---|---|
 | Routines: arrive home, good night | `setPurifierRoutine {routineType, runSeconds}`, each one on and off |
+| Air quality in percent | `AQPercent`: record the status in clean air and in smoke. On the Vital 200S, status tag `0x0A` has it |
 | Dark or lit room | `environmentLightState`: cover the light sensor, then uncover it |
 
 ### Sprout
@@ -64,8 +66,9 @@ that model.
 | Baby sleep | A schedule or timer with the Baby sleep action. The app has no switch for it |
 | Power-up sound | `setPowerSoundSwitch {powerSoundSwitch}`. European version |
 
-The firmware has two white noise sounds. For more sounds, put MP3 files in
-`data/`. No capture is necessary.
+The firmware plays up to six white noise sounds. The repository contains no sound
+files. Refer to [Audio Files](../devices/levoit-sprout/README.md#audio-files). No
+capture is necessary.
 
 ### Eleva 300X
 
@@ -131,12 +134,12 @@ for them. A name is given only if the app or this project shows it.
 
 | Type | Model numbers |
 |---|---|
-| Humidifiers | Classic 200S, LUH-D301S (Dual 200S), LUH-A603S, LUH-O601S, LUH-M101S, LUH-M102S, LUH-N411S, LUH-N451S, LUH-N611S, LUH-N651S, LEH-S451S, LEH-E601S, LEH-B381S, LAP-SNOW-BALL01S |
-| Air purifiers | LAP-C312S, LAP-C342S, LAP-C511S, LAP-C512S, LAP-C541S, LAP-C542S, LAP-P201S, LV-RH131S |
+| Humidifiers | Classic 200S, LUH-D301S (Dual 200S), LUH-A603S, LUH-O601S, LUH-M101S, LUH-M102S, LUH-N411S, LUH-N451S, LUH-N611S, LUH-N651S, LEH-S451S, LEH-E601S, LEH-B381S, LAP-SNOW-BALL01S, AirHumidifier455, AirHumidifier550, AirHumidifier850 |
+| Air purifiers | LAP-C312S, LAP-C342S, LAP-C511S, LAP-C512S, LAP-C541S, LAP-C542S, LAP-P201S, LV-RH131S, LV-H133S |
 | Fans | LTF-F361S, LTF-F362S, LTF-F422S, LTF-F461S, LPF-R382S, LPF-R432S |
 | Dehumidifier | LDH-H321S |
 | HVAC filters | LHF-R021, LHF-R031, LHF-R041, LHF-R081 |
-| Sensors | LAQ-C311S, LAQ-C321S, LTM-AS041S |
+| Sensors | LAQ-C311S, LAQ-C321S, LTM-AS041S, LTM-S041S (type not certain) |
 | Thermostat | LTM-A401S |
 | Water softener | LUH-WS301 |
 
