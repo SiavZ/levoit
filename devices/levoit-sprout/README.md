@@ -37,7 +37,7 @@ steps that are particular to the Sprout.
 |---------|------|-------|
 | Fan | fan | 4 speeds, presets: Manual / Auto |
 | Auto Mode | select | Default / Quiet / Efficient |
-| Auto Mode Room Size | number | m² |
+| Auto Mode Room Size | number | 9–59 m² |
 | Auto Mode High Fan Time | text_sensor | Remaining high-speed runtime in efficient mode |
 | Display | switch | Toggle LED display |
 | Child Lock | switch | |

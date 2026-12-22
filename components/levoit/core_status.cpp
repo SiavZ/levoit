@@ -127,7 +127,7 @@ namespace levoit
         bool child_lock     = payload[14] != 0;
         uint8_t fan_auto_mode = payload[15];
         uint16_t efficency_area = (uint16_t)((payload[17] << 8) | payload[16]);
-        float efficency_area_m2 = decode_core_room_size_m2(efficency_area);
+        float efficency_area_m2 = std::round(decode_room_size_m2(model, efficency_area));
         bool light_detect   = payload[21] != 0;
 
         self->publish_text_sensor(TextSensorType::ERROR_MESSAGE, "Ok");
@@ -157,7 +157,7 @@ namespace levoit
       bool child_lock = payload[13] != 0;
       uint8_t fan_auto_mode = payload[14];
       uint16_t efficency_area = (payload[16] << 8) | payload[15];
-      float efficency_area_m2 = decode_core_room_size_m2(efficency_area);
+      float efficency_area_m2 = std::round(decode_room_size_m2(model, efficency_area));
       bool display_on = false;
       uint8_t fan_speed = 0;
       if (model == ModelType::CORE300S)
@@ -227,7 +227,7 @@ namespace levoit
       self->publish_switch(SwitchType::PLASMA, payload[6] != 0);
       uint8_t fan_auto_mode = payload[15];
       uint16_t efficency_area = (payload[17] << 8) | payload[16];
-      float efficency_area_m2 = decode_core_room_size_m2(efficency_area);
+      float efficency_area_m2 = std::round(decode_room_size_m2(self->get_model(), efficency_area));
 
       self->publish_text_sensor(TextSensorType::MCU_VERSION,
           std::to_string(major) + "." + std::to_string(minor) + "." + std::to_string(patch));

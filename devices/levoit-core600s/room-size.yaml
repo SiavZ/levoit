@@ -1,0 +1,7 @@
+# Core 600S room sizes up to the app's 3186 sq ft. The last release sends 2.4
+# times the size; this moves to common.yaml after a release has the right factor.
+number:
+  - id: !extend core600s_room_size
+    max_value: 296
+  - id: !extend core600s_room_size_preset
+    max_value: 296

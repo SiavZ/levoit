@@ -83,6 +83,7 @@ number:
     levoit: levoitsprout
     name: "Auto Mode Room Size"
     type: efficiency_room_size
+    max_value: 59
   - platform: levoit
     levoit: levoitsprout
     name: "Filter Months"
@@ -125,6 +126,10 @@ sensor:
     on_value:
       then:
         - lambda: id(levoitsprout).send_aqi_to_mcu(static_cast<uint16_t>(x));
+  - platform: levoit
+    levoit: levoitsprout
+    name: "Air Quality Level"
+    type: aqi
   - platform: levoit
     levoit: levoitsprout
     name: "Fan RPM"

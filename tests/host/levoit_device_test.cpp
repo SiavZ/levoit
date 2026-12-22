@@ -211,7 +211,13 @@ static void test_core300s_capture() {
 // Plasma, "Third capture" in status_32_40.txt: offset 6 follows the panel button.
 static void test_core300s_plasma() {
   Rig rig("CORE300S");
-  // No status yet, and the 18-byte layout has no plasma: nothing is sent
+  // No status yet, then the 18-byte 01 30 40 layout: the next frame without
+  // offset 6 (status_32_40.txt, "Layout"). Neither has plasma: nothing is sent.
+  Bytes no_plasma = hex("A5 22 1F 16 00 00 01 30 40 00 00 00 01 01 00 01 64 01 01 00 01 01 00 00 01 AD 01 00");
+  levoit_finalize_message(no_plasma, 0x1F);
+  rig.feed(no_plasma, 500);
+  CHECK(rig.host.fan_reports == 1 && rig.host.switches.count(SwitchType::PLASMA) == 0);
+  rig.platform.tx.clear();
   rig.device.on_switch_command(SwitchType::PLASMA, true);
   CHECK(rig.platform.tx.empty());
   CHECK(rig.host.switches.count(SwitchType::PLASMA) == 1 && rig.host.switches[SwitchType::PLASMA] == false);
@@ -226,6 +232,60 @@ static void test_core300s_plasma() {
   rig.platform.tx.clear();
   rig.device.on_switch_command(SwitchType::PLASMA, true);
   CHECK(rig.platform.tx.size() == 1 && rig.platform.tx.front() == hex("A5 22 10 05 00 94 01 E8 A5 00 01"));
+  rig.device.on_switch_command(SwitchType::PLASMA, false);
+  CHECK(rig.platform.tx.back() == hex("A5 22 11 05 00 94 01 E8 A5 00 00"));
+}
+
+// Room sizes the app sent at its limits, in sq ft, and the raw values on the wire
+static void test_room_size() {
+  const struct {
+    const char *model;
+    float sq_ft;
+    uint16_t raw;
+  } cases[] = {
+      {"CORE600S", 100, 130},  // devices/levoit-core600s/uart/core600s_dump.txt, 68.985
+      {"CORE600S", 3186, 4142},  // the same, 67.245
+      {"SPROUT", 100, 189},  // devices/levoit-sprout/uart/uart_dumps, 22.454
+      {"SPROUT", 630, 1191},  // the same, 19.999
+      // devices/Levoit Uart Communication.xlsx
+      {"VITAL100S", 100, 132},
+      {"VITAL100S", 600, 792},
+      {"VITAL200S", 100, 130},
+      {"VITAL200S", 1800, 2340},
+      {"CORE300S", 100, 315},
+      {"CORE300S", 400, 1260},
+      {"CORE400S", 400, 1260},  // no capture of its own
+  };
+  for (const auto &c : cases) {
+    Rig rig(c.model);
+    rig.device.on_number_command(NumberType::EFFICIENCY_ROOM_SIZE, c.sq_ft / 10.764f);
+    Bytes want = std::string(c.model).rfind("CORE", 0) == 0 ? hex("01 E6 A5 00 02") : hex("02 02 55 00 02 01 02 03 02");
+    want.push_back(c.raw & 0xFF);
+    want.push_back(c.raw >> 8);
+    CHECK(!rig.platform.tx.empty());
+    if (!rig.platform.tx.empty())
+      CHECK(Bytes(rig.platform.tx.front().begin() + 6, rig.platform.tx.front().end()) == want);
+  }
+
+  // The status answers in the same dumps: 67.423 and 71.403, then 3.180
+  Rig core("CORE600S");
+  Bytes push = hex("A5 22 2C 1C 00 00 01 40 41 00 01 00 02 01 00 01 01 00 64 01 00 04 B6 00 00 02 2E 10 00 00 01 01 00 01");
+  levoit_finalize_message(push, 0x2C);
+  core.feed(push, 1000);
+  CHECK(core.host.numbers[NumberType::EFFICIENCY_ROOM_SIZE] == 296);
+  push[26] = 0x82;
+  push[27] = 0x00;
+  levoit_finalize_message(push, 0x2D);
+  core.feed(push, 2000);
+  CHECK(core.host.numbers[NumberType::EFFICIENCY_ROOM_SIZE] == 9);
+
+  Rig sprout("SPROUT");
+  push = hex("A5 22 10 59 00 00 02 00 55 00 00 01 01 01 03 05 00 01 02 01 00 03 01 00 04 01 FF 05 01 02 06 01 01 07 01 01 "
+             "08 01 00 09 01 01 0B 02 00 00 0C 02 00 00 0D 02 00 00 0E 01 00 0F 01 00 10 02 A7 04 11 02 00 00 12 01 01 "
+             "16 01 00 24 04 00 64 AC 0D 25 06 00 01 AC 0D 00 1E 26 01 00 27 02 00 00");
+  levoit_finalize_message(push, 0x10);
+  sprout.feed(push, 1000);
+  CHECK(std::fabs(sprout.host.numbers[NumberType::EFFICIENCY_ROOM_SIZE] - 58.5f) < 0.1f);  // 630 sq ft
 }
 
 // A command from the host: the requested value is in the state at once, the
@@ -718,6 +778,9 @@ static void test_lv600s_status_guard() {
 static void test_lv600s_fault_names() {
   const struct { uint8_t raw; const char *text; } cases[] = {
       {1, "E1: Dry-run protection (11601000)"},
+      {2, "E2: PTC heater (11602000)"},
+      {3, "E3: Overtemperature (11603000)"},
+      {4, "E4: Water fault (11604000)"},
       {5, "MCU code 5 (11014000)"},
       {6, "E6: Communication fault (11607000)"},
       {9, "Unknown MCU fault (raw 9)"},
@@ -2188,8 +2251,8 @@ static void test_vital_white_noise() {
     CHECK(rig.host.numbers[NumberType::WHITE_NOISE_MIN] == 45);
     CHECK(rig.host.numbers[NumberType::WHITE_NOISE_FAN_LEVEL] == 1);
   }
-  {
-    Rig rig("VITAL200S");
+  for (const char *model : {"VITAL100S", "VITAL200S"}) {
+    Rig rig(model);
     rig.feed(push, 1000);
     rig.device.on_switch_command(SwitchType::WHITE_NOISE, false);
     Bytes want = write;
@@ -2212,6 +2275,29 @@ static void test_vital_white_noise() {
     Bytes want = write;
     want[22] = 0x04;
     CHECK(sent_payload(rig) == want);
+  }
+  {
+    // Without the 12 preferences nothing can be sent: the entities go back
+    Rig rig("VITAL100S");
+    rig.device.on_switch_command(SwitchType::WHITE_NOISE, true);
+    rig.device.on_number_command(NumberType::WHITE_NOISE_MIN, 42);
+    CHECK(rig.platform.tx.empty());
+    CHECK(rig.host.switches.count(SwitchType::WHITE_NOISE) == 1 && !rig.host.switches[SwitchType::WHITE_NOISE]);
+    CHECK(std::isnan(rig.host.numbers[NumberType::WHITE_NOISE_MIN]));
+    bool on = false;
+    CHECK(!rig.device.try_get_switch_state(SwitchType::WHITE_NOISE, on));
+  }
+  {
+    // Sprout: the sound switch and numbers stay out of the bulk write
+    Rig sprout("SPROUT");
+    sprout.feed(push, 1000);
+    sprout.platform.tx.clear();
+    sprout.device.on_number_command(NumberType::WHITE_NOISE_MIN, 42);
+    sprout.device.on_number_command(NumberType::WHITE_NOISE_FAN_LEVEL, 4);
+    CHECK(sprout.platform.tx.empty());
+    sprout.device.on_switch_command(SwitchType::WHITE_NOISE, false);
+    sprout.device.on_number_command(NumberType::SLEEP_FAN_LEVEL, 5);
+    CHECK(sent_payload(sprout) == write);
   }
   {
     // Sprout: still the sound command, no bulk write
@@ -2548,6 +2634,7 @@ int main() {
   test_superior_mcu_2_0_11_capture();
   test_core300s_capture();
   test_core300s_plasma();
+  test_room_size();
   test_command();
   test_dedup();
   test_refused_command();

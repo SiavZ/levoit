@@ -381,13 +381,23 @@ namespace levoit
                 host_->switch_changed(type, last);
                 return;
             }
-            // Only units with the plasma button report plasma (status 01 32 40);
+            // Plasma is only known in the status 01 32 40, on one captured unit;
             // without a report, nothing is sent and the switch goes back.
             bool plasma = false;
             if (type == SwitchType::PLASMA && !this->state_.get_switch(type, plasma))
             {
                 ESP_LOGW(TAG, "This unit has not reported a plasma state");
                 host_->switch_changed(type, false);
+                return;
+            }
+            // The bulk write needs all 12 preferences from the MCU; without them
+            // nothing is sent and the switch goes back.
+            if (type == SwitchType::WHITE_NOISE && this->has_white_noise_step() && !this->bulk_prefs_.valid())
+            {
+                ESP_LOGW(TAG, "This unit has not reported its sleep preferences");
+                bool last = false;
+                this->state_.get_switch(type, last);
+                host_->switch_changed(type, last);
                 return;
             }
             // The requested value is the state until the MCU reports back,
@@ -521,6 +531,16 @@ namespace levoit
                     platform_->save_u32(PREF_AUTO_CLEAN_AFTER, autoclean_after_);
                 }
                 this->petpro_auto_clean_publish_();
+                return;
+            }
+            // As for the white noise switch
+            if ((type == NumberType::WHITE_NOISE_MIN || type == NumberType::WHITE_NOISE_FAN_LEVEL) &&
+                this->has_white_noise_step() && !this->bulk_prefs_.valid())
+            {
+                ESP_LOGW(TAG, "This unit has not reported its sleep preferences");
+                float last = NAN;
+                this->state_.get_number(type, last);
+                host_->number_changed(type, last);
                 return;
             }
             // Requested value first: the builders below read it back.

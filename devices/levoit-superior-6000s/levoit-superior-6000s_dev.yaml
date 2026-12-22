@@ -31,4 +31,5 @@ esp32:
 packages:
   common: !include common.yaml
   dry_remaining: !include dry-remaining.yaml
+  timer_step: !include timer-step.yaml
   source: !include ../packages/source_local.yaml

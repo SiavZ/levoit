@@ -33,7 +33,7 @@ the Vital 200S.
 |---------|------|-------|
 | Fan | fan | 4 speeds, presets: Manual / Auto / Sleep / Pet |
 | Auto Mode | select | Default / Quiet / Efficient |
-| Auto Mode Room Size | number | 9–87 m² |
+| Auto Mode Room Size | number | 9–167 m² |
 | Auto Mode High Fan Time | text_sensor | Remaining high-speed runtime in efficient mode |
 | Efficiency Counter | sensor | Seconds remaining at high fan speed |
 | Display | switch | Toggle LED display |

@@ -120,7 +120,7 @@ namespace levoit
                 float m2;
                 if (self->try_get_number_state(NumberType::EFFICIENCY_ROOM_SIZE, m2))
                 {
-                    uint32_t raw = encode_core_room_size_raw(m2);
+                    uint32_t raw = encode_room_size_raw(self->get_model(), m2);
                     uint8_t size_low = raw & 0xFF;
                     uint8_t size_high = (raw >> 8) & 0xFF;
 

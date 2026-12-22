@@ -2,6 +2,7 @@
 #include <string>
 #include <cstdint>
 #include <cmath>
+#include "types.h"
 
 namespace levoit
 {
@@ -35,19 +36,41 @@ namespace levoit
       return std::to_string(secs) + "s";
     }
 
-    static inline float core_room_size_factor()
+    // Raw room size per m². The MCU counts it down in seconds at high speed, so
+    // each model has its own factor (LEVOIT_UART.md, "Room Size Encoding").
+    static inline float room_size_factor(ModelType model)
     {
-      return 10.764f * 3.15f;
+      switch (model)
+      {
+      case ModelType::CORE200S:
+      case ModelType::CORE300S:
+      case ModelType::CORE400S:
+        return 10.764f * 3.15f;
+      case ModelType::VITAL100S:
+        return 10.764f * 1.32f;
+      case ModelType::SPROUT:
+        return 10.764f * 1.89f;
+      default: // Core 600S, Vital 200S
+        return 10.764f * 1.3f;
+      }
     }
 
-    static inline uint32_t encode_core_room_size_raw(float m2)
+    static inline uint32_t encode_room_size_raw(ModelType model, float m2)
     {
-      return static_cast<uint32_t>(std::round(m2 * core_room_size_factor()));
+      return static_cast<uint32_t>(std::round(m2 * room_size_factor(model)));
     }
 
-    static inline float decode_core_room_size_m2(uint16_t raw)
+    static inline float decode_room_size_m2(ModelType model, uint32_t raw)
     {
-      return std::round(static_cast<float>(raw) / core_room_size_factor());
+      return static_cast<float>(raw) / room_size_factor(model);
+    }
+
+    // Number entities send whole numbers, except these in hours: the Eleva quiet
+    // window (21.5 = 21:30) and the Superior timer (1.75 = 1 h 45 min).
+    static inline bool number_keeps_fraction(ModelType model, NumberType type)
+    {
+      return type == NumberType::QUIET_START || type == NumberType::QUIET_END ||
+             (type == NumberType::TIMER && model == ModelType::SUPERIOR6000S);
     }
 
 } // namespace levoit

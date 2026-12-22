@@ -38,7 +38,7 @@ Main reference: [protocol sheet](https://docs.google.com/spreadsheets/d/1vSKuPWY
 
 ```
 [0]  0xA5          start byte
-[1]  msg_type      0x22=SEND  0x12=ACK  0x52=ACK (ESP, Core600S / Sprout) or refusal (MCU, Superior 6000S)
+[1]  msg_type      0x22=SEND  0x12=ACK  0x52=ACK (ESP) or refusal (MCU), refer to Message Types
 [2]  counter       increments per sent packet, starts at 0x10; MCU echoes ESP's counter
 [3]  length        number of bytes after the checksum byte: msg.size() - 6
 [4]  0x00          reserved
@@ -63,6 +63,8 @@ Main reference: [protocol sheet](https://docs.google.com/spreadsheets/d/1vSKuPWY
 | `0x22` | SEND | both | Normal message carrying payload |
 | `0x12` | ACK  | both | Acknowledgement, minimal or no payload |
 | `0x52` | ACK  | ESP→MCU | Core600S — replaces `0x12`, with trailing `0x01` ([dump](./devices/levoit-core600s/uart/core600s_dump.txt)). Sprout — one frame, before the `0x12` for a `02 08 55` event ([dump](./devices/levoit-sprout/uart/uart_dumps)) |
+| `0x52` | ACK  | ESP→MCU | Superior 6000S — the component answers a filter reset at the panel (`02 44 55`) with it |
+| `0x52` | Refusal | MCU→ESP | Classic 300S — a refused command, with a code ([notes](./devices/levoit-classic-300s/PROTOCOL.md)) |
 | `0x52` | Refusal | MCU→ESP | Superior 6000S — `A5 52 27 04 00 21 02 30 55 35` answers an ACK sent as `01 30 55` for a `02 30 55` status ([`dry_controls.txt`](./devices/levoit-superior-6000s/uart/dry_controls.txt), 64 times) |
 
 ### `0x22` CMD Families
@@ -470,14 +472,20 @@ TLV:
 
 ## Room Size Encoding
 
-The protocol sends room sizes as raw integer values, calculated from square feet.
+The raw value is the time at high speed, in seconds, for a room of that size. The MCU counts it down (status tag `0x11` on the Vital). Thus the factor for each square foot depends on the CADR of the model.
 
-| Series | Formula | Direction |
-|--------|---------|-----------|
-| Vital (tag `0x10`) | `raw = round(m² × 10.764 × 1.3)` | ESP→MCU |
-| Core / Core600S | `raw = round(m² × 10.764 × 3.15)` | ESP→MCU |
+`raw = round(m² × 10.764 × factor)`, and `m² = raw / (10.764 × factor)`.
 
-Decode (MCU→ESP): `m² = raw / (10.764 × factor)` where factor = 1.3 (Vital) or 3.15 (Core). The component rounds Core status values to the nearest whole m² before it publishes them. Thus values encoded with `round(m² × 10.764 × 3.15)` round-trip at the range edges.
+| Model | Factor | Sizes and raw values in the captures |
+|-------|--------|--------------------------------------|
+| Core 300S | 3.15 | 100 ft² = 315, 400 ft² = 1260 ([sheet](./devices/Levoit%20Uart%20Communication.xlsx), "Response mapping Core Versions") |
+| Core 400S | 3.15 | No capture. The component uses the Core 300S factor |
+| Core 600S | 1.3 | 100 ft² = 130, 3186 ft² = 4142 ([dump](./devices/levoit-core600s/uart/core600s_dump.txt), 68.985 s and 67.245 s) |
+| Vital 100S | 1.32 | 100 ft² = 132, 600 ft² = 792 (sheet, "Response mapping Vital versions") |
+| Vital 200S | 1.3 | 100 ft² = 130, 1800 ft² = 2340 (sheet, "Vital 200s") |
+| Sprout | 1.89 | 100 ft² = 189, 630 ft² = 1191 ([dump](./devices/levoit-sprout/uart/uart_dumps), 22.454 s and 19.999 s) |
+
+The sizes are the minimum and maximum of the VeSync app for each model. The captures contain only the raw values. The component rounds Core status values to the nearest whole m² before it publishes them.
 
 ---
 
