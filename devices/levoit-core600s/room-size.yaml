@@ -1,7 +1,14 @@
 # Core 600S room sizes up to the app's 3186 sq ft. The last release sends 2.4
-# times the size; this moves to common.yaml after a release has the right factor.
+# times the size and does not read the time left at high speed; this moves to
+# common.yaml after a release has both.
 number:
   - id: !extend core600s_room_size
     max_value: 296
   - id: !extend core600s_room_size_preset
     max_value: 296
+
+sensor:
+  - platform: levoit
+    levoit: levoitcore600
+    name: "Efficiency Counter"
+    type: efficiency_counter

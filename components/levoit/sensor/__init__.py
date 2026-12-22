@@ -43,6 +43,7 @@ TYPE_MAP = {
     "tvoc": SensorType.TVOC,
     "tvoc_level": SensorType.TVOC_LEVEL,
     "self_clean_remaining": SensorType.SELF_CLEAN_REMAINING,
+    "self_clean_duration": SensorType.SELF_CLEAN_DURATION,
     "auto_clean_filter_used": SensorType.AUTO_CLEAN_FILTER_USED,
 }
 
@@ -137,6 +138,11 @@ TYPE_PROPS = {
         CONF_STATE_CLASS: validate_state_class("measurement"),
     },
     "self_clean_remaining": {
+        CONF_DEVICE_CLASS: "duration",
+        CONF_UNIT_OF_MEASUREMENT: "s",
+        CONF_ICON: "mdi:broom",
+    },
+    "self_clean_duration": {
         CONF_DEVICE_CLASS: "duration",
         CONF_UNIT_OF_MEASUREMENT: "s",
         CONF_ICON: "mdi:broom",

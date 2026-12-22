@@ -35,6 +35,7 @@ all devices. This page has the steps that are particular to the Core 600S.
 | Light Detect | switch | Auto-dims display when ambient light is low |
 | PM2.5 | sensor | µg/m³ |
 | AQI | sensor | As reported by MCU |
+| Efficiency Counter | sensor | Seconds left at high speed in Auto with Room Size. With `room-size.yaml` until a release has it |
 | Current CADR | sensor | m³/h, updated every 5s |
 | Filter Life Left | sensor | % remaining |
 | Filter Low | binary_sensor | On when < 5% |
@@ -42,7 +43,7 @@ all devices. This page has the steps that are particular to the Core 600S.
 | Reset Filter Stats | button | Resets CADR/runtime counters |
 | Timer | number | Run timer in minutes |
 | MCU Version | text_sensor | |
-| Error | text_sensor | "Ok" or "Sensor Error" |
+| Error | text_sensor | Always "Ok". The firmware does not read an error from this MCU |
 
 ## 1. Build the firmware
 

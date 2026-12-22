@@ -39,6 +39,11 @@ void LevoitSproutLight::write_state(light::LightState *state) {
     return;
   }
   if (parent_ == nullptr) return;
+  if (!synced_) {
+    // ESPHome writes "off" at startup, before the first status brings the light's state
+    ESP_LOGD(TAG, "LED: no status yet, nothing sent");
+    return;
+  }
   bool is_on = state->current_values.is_on();
   // get_color_temperature() returns mireds directly (same value ESPHome logs)
   float ct_mireds = state->current_values.get_color_temperature();
@@ -88,6 +93,12 @@ void LevoitSproutLight::apply_from_mcu(bool on, float brightness, float color_te
     call.set_brightness(brightness);
     // CT and effect are write-only: syncing them back from MCU causes feedback loops.
   }
+  if (!synced_ && brightness > 0.0f && color_temp > 0.0f) {
+    // The first status also brings what the next "on" sends, as nothing was sent yet
+    call.set_brightness(brightness);
+    call.set_color_temperature(1000000.0f / color_temp);
+  }
+  synced_ = true;
   call.perform();
   // publishing_ is reset inside write_state when the perform()-triggered call arrives
 }
@@ -106,6 +117,7 @@ static uint8_t to_byte_(float value) {
 
 void LevoitNightlight::write_state(light::LightState *state) {
   if (parent_ == nullptr) return;
+  if (!reported_) return;  // ESPHome's "off" at startup would also clear the colour
   // During a transition ESPHome writes every loop; send the end value only.
   if (state->is_transformer_active()) return;
   const auto &values = state->current_values;
@@ -115,7 +127,7 @@ void LevoitNightlight::write_state(light::LightState *state) {
   const uint8_t green = to_byte_(values.get_green() * brightness);
   const uint8_t blue = to_byte_(values.get_blue() * brightness);
   // Nothing to send when the light only shows what the MCU reported
-  if (reported_ && on == reported_on_ &&
+  if (on == reported_on_ &&
       (!on || (red == reported_rgb_[0] && green == reported_rgb_[1] && blue == reported_rgb_[2])))
     return;
   ESP_LOGD(TAG, "Night light %s: %02X %02X %02X", on ? "on" : "off", red, green, blue);

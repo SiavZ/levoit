@@ -546,6 +546,12 @@ namespace levoit
           if (self != nullptr && model == ModelType::VITALPETPRO)
             self->publish_sensor(SensorType::SELF_CLEAN_REMAINING, (unsigned)t.value_u32);
           break;
+        case 0x30:
+          // 720 s for a new run, less for a resumed one; 0 when idle (session22)
+          ESP_LOGV(TAG_VITAL, "SelfCleanLength=%u", (unsigned)t.value_u32);
+          if (self != nullptr && model == ModelType::VITALPETPRO)
+            self->publish_sensor(SensorType::SELF_CLEAN_DURATION, (unsigned)t.value_u32);
+          break;
         case 0x31:
           ESP_LOGV(TAG_VITAL, "TvocLevel=%u", (unsigned)t.value_u32);
           if (self != nullptr && model == ModelType::VITALPETPRO)
@@ -584,26 +590,22 @@ namespace levoit
         bool led_on = sprout_nightlight_on || sprout_breathing_on;
         self->publish_switch(SwitchType::LED_RING, led_on);
 
-        float brightness = 0.0f;
+        // The unit keeps the light's values while it is off
+        uint8_t bri_pct = sprout_nightlight_bri;
+        uint16_t ct_k = sprout_nightlight_ct;
         if (sprout_breathing_on && sprout_breathing_params_known)
         {
-          brightness = sprout_breathing_max / 100.0f;
+          bri_pct = sprout_breathing_max;
+          ct_k = sprout_breathing_ct;
           self->publish_number(NumberType::LED_BRIGHTNESS_MIN, sprout_breathing_min);
           self->publish_number(NumberType::LED_SPEED, sprout_breathing_speed);
         }
-        else if (sprout_nightlight_on)
-        {
-          brightness = sprout_nightlight_bri / 100.0f;
-        }
-
-        // The unit keeps its values while off. The next command repeats them, also after an ESP restart
-        if (sprout_breathing_on && sprout_breathing_params_known)
-          self->set_pending_led(sprout_breathing_max, sprout_breathing_ct);
-        else if (sprout_nightlight_bri > 0)
-          self->set_pending_led(sprout_nightlight_bri, sprout_nightlight_ct);
+        // The next command repeats them, also after an ESP restart
+        if (bri_pct > 0)
+          self->set_pending_led(bri_pct, ct_k);
 
         // Update light entity (also keeps LIGHT_MODE select in sync if still registered)
-        self->publish_sprout_light(led_on, brightness, 0.0f, sprout_breathing_on);
+        self->publish_sprout_light(led_on, bri_pct / 100.0f, ct_k, sprout_breathing_on);
         self->publish_select(SelectType::LIGHT_MODE,
                              sprout_breathing_on ? 2 : (sprout_nightlight_on ? 1 : 0));
       }

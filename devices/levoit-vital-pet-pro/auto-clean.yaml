@@ -36,3 +36,8 @@ sensor:
     levoit: purifier
     name: Filter Used Since Clean
     type: auto_clean_filter_used
+  # Of the running clean, from the MCU: 720 s, or less for a resumed one
+  - platform: levoit
+    levoit: purifier
+    name: Self Clean Duration
+    type: self_clean_duration

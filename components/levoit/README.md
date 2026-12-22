@@ -542,6 +542,7 @@ Use `model: VITALPETPRO`, with the UART at 115200 like the other Vital models. T
 | Child Lock | switch | `child_lock` | As on the Vital (CMD `02 40 51`, status `0x0E`). The LOCK key also reports here |
 | Self Clean | switch | `self_clean` | Pre-filter self clean, 720 s (status `0x2E`). On starts it (CMD `02 07 55` + `01`). Off pauses it (`02`). A start within the time that a paused run had left resumes that run. A later start starts over. A fan change pauses a running clean. The MCU runs the fan at Manual 1 during the clean |
 | Self Clean Remaining | sensor | `self_clean_remaining` | Seconds left (status `0x2F`) |
+| Self Clean Duration | sensor | `self_clean_duration` | Length of the running self clean in seconds (status `0x30`): 720 for a new run, less for a resumed one, 0 when none runs |
 | Self Clean Paused | binary_sensor | `self_clean_paused` | A paused run can still be resumed (status `0x16` = `0x80`) |
 | TVOC, TVOC Level | sensor | `tvoc`, `tvoc_level` | TVOC as the app shows it, 1–500, no unit (status `0x34`), and its level 1–4 (`0x31`) |
 | PM2.5, AQI | sensor | `pm25`, `aqi` | As on the Vital. AQI 1–4 is the app's four steps. In one capture (session10), it looked like the worse of PM2.5 and TVOC |
@@ -595,7 +596,7 @@ On the Vital 100S / 200S, white noise is a step of Custom sleep in which the fan
 | Reset Filter Stats | button | `reset_filter_stats` | Reset the cumulative CADR and runtime counters. This restores Filter Life % to 100%. On the Core 200S, 300S and 400S, Vital 100S and 200S, Eleva 300X, Vital Pet Pro and Superior 6000S, it also sends the MCU its own filter reset |
 
 > On every model, the component computes the filter percentage from the
-> accumulated CADR. No Levoit MCU reports it. The Core200S MCU keeps a counter
+> accumulated CADR. No Levoit purifier MCU reports it. The Core200S MCU keeps a counter
 > of its own, which the stock app resets. The button clears that counter too,
 > but that counter does not feed the sensor.
 
@@ -606,8 +607,8 @@ On the Vital 100S / 200S, white noise is a step of Custom sleep in which the fan
 | Auto Mode | select | `auto_mode` | Auto mode type. The options change with the model (refer to the table below) **Not for Core200S** |
 | Auto Mode Room Size | number | `efficiency_room_size` | MCU-reported room area for efficient auto mode in m². It shows the device status (`0` outside Room Size). A new value goes to the MCU at once and switches the fan to Auto. In the Core 300S / 400S / 600S and Vital configs, it is a **diagnostic** entity: set the Preset instead **Not for Core200S / EverestAir** |
 | Auto Mode Room Size Preset | number | `auto_profile_room_size_input` | The room size to use. The component sends it when you select Room Size/Efficient, and **at once when Room Size is already active**. It persists across reboots, so Default/Quiet status resets do not erase the target. **Not for Core200S / EverestAir** |
-| Efficiency Counter | sensor | `efficiency_counter` | Seconds remaining at high fan speed in efficient auto mode **Vital only** |
-| Auto Mode High Fan Time | text_sensor | `auto_mode_room_size_high_fan` | Time still running at high speed in efficient auto mode, human readable **Vital only** |
+| Efficiency Counter | sensor | `efficiency_counter` | Seconds remaining at high fan speed in efficient auto mode **Vital, Sprout and Core600S only** |
+| Auto Mode High Fan Time | text_sensor | `auto_mode_room_size_high_fan` | Time still running at high speed in efficient auto mode, human readable **Vital and Sprout only** |
 
 Auto Mode configures the purifier's automatic behavior. It is different from the active fan preset/mode. On models with fan Auto support, a change of Auto Mode enters the fan's Auto preset. Direct fan speed changes switch the fan preset to Manual.
 

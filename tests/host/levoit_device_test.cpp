@@ -137,6 +137,8 @@ struct FakeHost : LevoitHost {
   bool nightlight_on{false};
   Bytes nightlight_rgb;
   int nightlight_reports{0};
+  bool light_on{false}, light_breathing{false};
+  float light_brightness{-1}, light_ct{-1};
 
   void switch_changed(SwitchType t, bool v) override { switches[t] = v; }
   void number_changed(NumberType t, float v) override { numbers[t] = v; }
@@ -154,6 +156,12 @@ struct FakeHost : LevoitHost {
     nightlight_reports++;
     nightlight_on = on;
     nightlight_rgb = {r, g, b};
+  }
+  void sprout_light_changed(bool on, float brightness, float color_temp, bool breathing) override {
+    light_on = on;
+    light_brightness = brightness;
+    light_ct = color_temp;
+    light_breathing = breathing;
   }
 };
 
@@ -282,6 +290,10 @@ static void test_room_size() {
   levoit_finalize_message(push, 0x2D);
   core.feed(push, 2000);
   CHECK(core.host.numbers[NumberType::EFFICIENCY_ROOM_SIZE] == 9);
+  CHECK(core.host.sensors[SensorType::EFFICIENCY_COUNTER] == 0);
+  // 35.586, a second after Auto started: 4141 of 4142 s at high speed left
+  core.feed(hex("A5 22 0F 1C 00 C3 01 40 41 00 01 00 02 01 02 04 04 00 64 01 00 04 D1 00 00 02 2E 10 2D 10 01 01 00 01"), 3000);
+  CHECK(core.host.sensors[SensorType::EFFICIENCY_COUNTER] == 4141);
 
   Rig sprout("SPROUT");
   push = hex("A5 22 10 59 00 00 02 00 55 00 00 01 01 01 03 05 00 01 02 01 00 03 01 00 04 01 FF 05 01 02 06 01 01 07 01 01 "
@@ -605,6 +617,14 @@ static void test_sprout_light_off() {
     rig.feed(status, 1000);
     rig.device.sendCommand(CommandType::setSproutLedOff);
     CHECK(Bytes(rig.platform.tx.back().begin() + 6, rig.platform.tx.back().end()) == off);
+    // The light entity hears them too, for the next "on"
+    CHECK(!rig.host.light_on && rig.host.light_brightness == 0.38f && rig.host.light_ct == 2600);
+    // A status without a brightness leaves the last known one
+    Bytes dark = status;
+    dark[dark.size() - 18] = 0x00;
+    levoit_finalize_message(dark, 0x12);
+    rig.feed(dark, 1100);
+    CHECK(rig.host.light_brightness == 0.0f && rig.device.get_pending_led_bri() == 0x26);
   }
   {
     Rig rig("SPROUT");
@@ -612,6 +632,7 @@ static void test_sprout_light_off() {
     levoit_finalize_message(status, 0x11);
     rig.feed(status, 1000);
     CHECK(rig.device.get_pending_led_bri() == 0x49 && rig.device.get_pending_led_ct() == 0x0ABE);
+    CHECK(rig.host.light_on && rig.host.light_breathing && rig.host.light_brightness == 0.73f && rig.host.light_ct == 0x0ABE);
   }
 }
 
@@ -2279,6 +2300,7 @@ static void test_vitalpetpro_status() {
   rig.feed(petpro_frame("session14", "9.094"), 9000);
   CHECK(rig.host.switches[SwitchType::SELF_CLEAN] == true);
   CHECK(rig.host.sensors[SensorType::SELF_CLEAN_REMAINING] == 720);
+  CHECK(rig.host.sensors[SensorType::SELF_CLEAN_DURATION] == 720);
   CHECK(rig.host.binaries[BinarySensorType::SELF_CLEAN_PAUSED] == false);
   // session16 6.680: paused from the app, 615 s left, back to Auto balanced;
   // 7.059: the run cleared
@@ -2288,6 +2310,14 @@ static void test_vitalpetpro_status() {
   rig.feed(petpro_frame("session16", "7.059"), 10100);
   CHECK(rig.host.switches[SwitchType::SELF_CLEAN] == false);
   CHECK(rig.host.sensors[SensorType::SELF_CLEAN_REMAINING] == 0);
+  CHECK(rig.host.sensors[SensorType::SELF_CLEAN_DURATION] == 0);
+  // session22 17.499: resumed for 541 s, 5 s later
+  rig.feed(petpro_frame("session22", "17.499"), 10200);
+  CHECK(rig.host.sensors[SensorType::SELF_CLEAN_REMAINING] == 536);
+  CHECK(rig.host.sensors[SensorType::SELF_CLEAN_DURATION] == 541);
+  Rig vital("VITAL200S");
+  vital.feed(petpro_frame("session22", "17.499"), 10200);
+  CHECK(vital.host.sensors.count(SensorType::SELF_CLEAN_DURATION) == 0);
 
   // session24 65.865 / 68.208: the power key held, then let go; each ACKed
   // as the stock ESP did (65.868)

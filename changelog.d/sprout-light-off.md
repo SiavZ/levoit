@@ -1,2 +1,2 @@
 [levoit-vital][fix] Sprout LED ring
-switching the light off keeps the brightness and color temperature that the unit has, as the app does ([`uart_dumps`](./devices/levoit-sprout/uart/uart_dumps)), instead of 0; not tested on hardware
+the light keeps its state, brightness and color temperature when the ESP restarts, and switching it off no longer sets both to 0; the app does the same ([`uart_dumps`](./devices/levoit-sprout/uart/uart_dumps)); not tested on hardware

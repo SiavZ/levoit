@@ -177,6 +177,10 @@ sensor:
     type: dry_remaining
   - platform: levoit
     levoit: dev
+    name: "self_clean_duration"
+    type: self_clean_duration
+  - platform: levoit
+    levoit: dev
     name: "aqi_index"
     type: aqi_index
   - platform: levoit

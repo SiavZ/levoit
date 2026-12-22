@@ -37,6 +37,7 @@ that model.
 | 200S, 400S, 600S | Plasma (ionizer) | `setPlasma {plasma_state}`, on and off. Units with a plasma button only. The Core 300S has it |
 | 300S | Room size of more than 50 m² | `setAutoPreference`, efficient, with the largest size. The app goes to 98 to 110 m², by version |
 | 400S | Room size | The same, with the smallest and the largest size (56 to 180 m², by version). No capture shows the [factor](../LEVOIT_UART.md#room-size-encoding) of this model |
+| 300S, 400S | Time that stays at high speed for the room size | `efficient_mode_time_remain`: record while Auto with Room Size runs at high speed. No known byte of the status has it |
 
 ### Vital
 
@@ -104,9 +105,10 @@ selects Manual here. The app keeps the mode.
 These features are in the firmware, but only the `_dev` configs contain them now:
 
 - Core 300S: Plasma.
-- Core 600S: room size of more than 147 m².
+- Core 600S: room size of more than 147 m², and the time that stays at high speed for the room size.
 - Vital 200S: white noise in the custom sleep settings.
 - Superior 6000S: remaining drying time, and timer steps of 15 minutes.
+- Vital Pet Pro: Auto Clean, and the duration of the running self clean.
 
 ## What Home Assistant does
 
@@ -121,6 +123,8 @@ ESPHome has them:
 - **Reminders and notifications:** an automation on the filter, water, tank or
   error entity.
 - **Cleaned air:** an integral of the Current CADR sensor.
+- **Days until the filter change:** a template sensor on the filter percentage.
+- **Date of the last filter reset:** the history of the filter percentage.
 - **Run time of the pre-filter and carbon filter:** helpers and automations.
 - **White noise timer on the Sprout:** a timer that sets the sound to Off.
 - **Wi-Fi signal:** the `wifi_signal` sensor of ESPHome.
