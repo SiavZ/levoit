@@ -23,7 +23,7 @@ that model.
 |---|---|
 | Timer longer than 12 hours, or in single minutes | The time wheel of the app goes to 23 h 59 min (LV131S: 11 h 59 min). The firmware goes to 12 hours, in steps of 30 minutes on most models. No capture is necessary |
 | Update of the MCU firmware (`updateFirmwareV2`, plugin `mcuFw`) | Record it if the app offers an update for the MCU. The VeSync server selects the models |
-| Error codes (`errorCode`, `device_error_code`) | Record the UART while the app shows an error. This needs a unit with a real fault. The LV600S and the Classic 300S show the fault code. The other models show a sensor error only, or nothing |
+| Error codes (`errorCode`, `device_error_code`) | Record the UART while the app shows an error. This needs a unit with a real fault. The LV600S and the Classic 300S show the fault code. The Vital 100S, Vital 200S, EverestAir and Sprout show a sensor error only. On the Core 300S, 400S and 600S the Error entity always shows `Ok`. The other models show nothing |
 
 ## Air purifiers
 
@@ -43,8 +43,8 @@ that model.
 |---|---|---|
 | 100S, 200S | DIY speed, 1 to 10 | `setPurifierMode {workMode: diy}`, then `setLevel {diySpeedLevel}` with 1, 5 and 10. US versions only |
 | 100S, 200S, Pet Pro | Sensor calibration | `setSenorCalibrationStatus`, until the app says that it is complete. US versions only on the 100S and 200S |
-| 100S | Custom sleep: cleaning before bed, white noise, during sleep, after wake-up | `setSleepPreference`, one change of each value. The Vital 200S has these settings. No capture shows that the 100S reports them |
-| 100S | Room size of more than 56 m² | `setAutoPreference`, efficient, with the largest size. The app goes to 103 m² on the US versions |
+| 100S | Custom sleep: type (default or custom), cleaning before bed, white noise, during sleep, after wake-up | `setSleepPreference`, one change of each value. The Vital 200S has these settings. No capture shows that the 100S reports them |
+| 100S | Room size of more than 55 m² | `setAutoPreference`, efficient, with the largest size. The app goes to 103 m² on the US versions |
 | Pet Pro | Filter cover open | `filterOpenState`: open the cover |
 | Pet Pro | Unit tipped over | `dumpedState`: tilt the unit |
 
@@ -81,17 +81,29 @@ The firmware has two white noise sounds. For more sounds, put MP3 files in
 | Model | App feature | Record this |
 |---|---|---|
 | LV600S | Warm mist in Sleep | `setVirtualLevel`, type `warm`, in Sleep. The firmware sends warm mist in Manual and Humidity only |
+| LV600S | Humidity above the target | `humidity_high`: record while the humidity is above the target |
+| LV600S, OasisMist 450S, Classic 300S | "Time to Clean!" message | `setClearEnable`, on and off, and `resetClearAction` when the message shows. Not certain which units have it |
 | Superior 6000S | Calibration of the humidity sensor | `setSensorCalibrationValue`, type `humidity`, then `resetSensor` |
 | Superior 6000S | Humidity from an external sensor | `bindSensorToGateway` |
 | Superior 6000S | Days until the wick filter change | `filterRemainDay`. The firmware has the percentage |
 | Superior 6000S | Drying paused | `dryingState` = 2 |
 | Superior 6000S | Power off or humidify after drying | `setDryingMode`, field `afterDryState`, each choice |
+| Superior 6000S | Power off during drying | `setSwitch {powerSwitch: 0}` while the drying runs. Not certain that the app stops the drying |
 | Superior 6000S | Water pump cleaning | `setWaterPump`. Not certain |
 | OasisMist 450S | Sleep mode | `setHumidityMode`, mode `sleep`. LUH-A451S-WUS only |
 | Classic 300S | Colour night light | `setLightStatus` with `red`, `green` and `blue`. One European version only (`Classic300S_OFL_EU`) |
 
 On the Superior 6000S in Humidity mode with the Fan preference, a new mist level
 selects Manual here. The app keeps the mode.
+
+## In the `_dev` configs until the next release
+
+These features are in the firmware, but only the `_dev` configs contain them now:
+
+- Core 300S: Plasma.
+- Core 600S: room size of more than 147 m².
+- Vital 200S: white noise in the custom sleep settings.
+- Superior 6000S: remaining drying time, and timer steps of 15 minutes.
 
 ## What Home Assistant does
 
@@ -108,6 +120,7 @@ ESPHome has them:
 - **Cleaned air:** an integral of the Current CADR sensor.
 - **Run time of the pre-filter and carbon filter:** helpers and automations.
 - **White noise timer on the Sprout:** a timer that sets the sound to Off.
+- **Wi-Fi signal:** the `wifi_signal` sensor of ESPHome.
 - **Update of the Wi-Fi module:** an ESPHome update. It does not change the MCU
   firmware.
 
