@@ -571,7 +571,7 @@ Pet mode and the app's Auto plus scenes are not on the MCU. Nothing reaches the 
 
 | Feature | Type | Config Key | Description |
 |---------|----|------------|-------------|
-| Timer | number | `timer` | Run timer in minutes |
+| Timer | number | `timer` | Run timer in minutes, 0–1439 (23 h 59 min). The slider has steps of 30 minutes, the action `number.set_value` sets any minute |
 | Timer Set | text_sensor | `timer_duration_initial` | Originally set timer as a readable string (for example "2h 30 min") |
 | Timer Remaining | text_sensor | `timer_duration_remaining` | Time left on the active timer (for example "1h 15 min") |
 

@@ -21,9 +21,9 @@ that model.
 
 | App feature | Status |
 |---|---|
-| Timer longer than 12 hours, or in single minutes | The time wheel of the app goes to 23 h 59 min (LV131S: 11 h 59 min). The firmware goes to 12 hours, in steps of 30 minutes on most models. No capture is necessary |
+| Timer in single minutes | The slider has steps of 30 minutes on most models, and steps of 15 minutes on the Superior 6000S. On the other models, the action `number.set_value` sets any minute. The timer button of the LV131S has steps of 30 minutes. No capture is necessary |
 | Update of the MCU firmware (`updateFirmwareV2`, plugin `mcuFw`) | Record it if the app offers an update for the MCU. The VeSync server selects the models |
-| Filter reset | Reset the filter in the app. No capture shows this command on the Core 600S, EverestAir and Sprout: there, the button resets only the filter data on the ESP |
+| Filter reset | Reset the filter in the app. No capture shows this command on the Core 600S, EverestAir and Sprout: there, the button resets only the filter data on the ESP. The EverestAir also gets the new percentage for its panel |
 | Error codes (`errorCode`, `device_error_code`) | Record the UART while the app shows an error. This needs a unit with a real fault. The LV600S and the Classic 300S show the fault code. The Vital 100S and Vital 200S show a sensor error only. The EverestAir and Sprout have the same entity, but no capture of them contains this status byte. On the Core 300S, 400S and 600S the Error entity always shows `Ok`. The other models show nothing |
 
 ## Air purifiers
@@ -106,7 +106,7 @@ These features are in the firmware, but only the `_dev` configs contain them now
 - Core 300S: Plasma.
 - Core 600S: room size of more than 147 m², and the time that stays at high speed for the room size.
 - Vital 200S: white noise in the custom sleep settings.
-- Superior 6000S: remaining drying time, and timer steps of 15 minutes.
+- Superior 6000S: remaining drying time, and a timer of more than 12 hours in steps of 15 minutes.
 - Vital Pet Pro: Auto Clean, and the duration of the running self clean.
 
 ## What Home Assistant does

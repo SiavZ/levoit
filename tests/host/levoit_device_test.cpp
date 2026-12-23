@@ -984,6 +984,12 @@ static void test_lv600s_shared_commands() {
   rig.feed(cleared_timer, 1200);
   CHECK(controls.get_timer_remaining() == 0 && controls.get_timer_duration() == 0);
 
+  // 23 h 59 min, the longest timer of the app; one day is refused
+  device.on_number_command(NumberType::TIMER, 1439);
+  timer = rig.platform.last_with(0x64, 0xA2);
+  CHECK(timer && Bytes(timer->begin() + 10, timer->end()) == hex("44 51 01 00"));
+  CHECK(!controls.set_timer_seconds(86400));
+
   report(5, 1, 1250);
   const auto before_rejected = rig.platform.tx.size();
   device.on_number_command(NumberType::WARM_LEVEL, 3);
@@ -1559,10 +1565,16 @@ static void test_superior_sheet_status() {
   rig.feed(hex("A5 22 2E 10 00 DE 02 1B 50 00 01 04 70 62 00 00 02 04 70 62 00 00"), 17000);
   CHECK(near(rig.host.numbers[NumberType::TIMER], 7.0f));
   CHECK(near(rig.host.sensors[SensorType::TIMER_CURRENT], 7.0f));
+  // 23 h 45 min, more seconds than 16 bits hold; not from a capture
+  Bytes day = hex("A5 22 00 10 00 00 02 1B 50 00 01 04 FC 4D 01 00 02 04 FC 4D 01 00");
+  levoit_finalize_message(day, 0x2F);
+  rig.feed(day, 17500);
+  CHECK(near(rig.host.numbers[NumberType::TIMER], 23.75f));
+  CHECK(rig.host.texts[TextSensorType::TIMER_DURATION_CURRENT] == "23h 45 min");
   rig.feed(hex("A5 22 F7 10 00 B9 02 1B 50 00 01 04 00 00 00 00 02 04 00 00 00 00"), 18000);
   CHECK(rig.host.numbers[NumberType::TIMER] == 0);
   CHECK(rig.host.sensors[SensorType::TIMER_CURRENT] == 0);
-  CHECK(rig.platform.acks() == acks + 3);
+  CHECK(rig.platform.acks() == acks + 4);
   const Bytes *ack = rig.platform.last_with(0x1B, 0x50);
   CHECK(ack && ack->size() == 10 && (*ack)[1] == 0x12 && (*ack)[6] == 0x02);
 }
@@ -2705,6 +2717,25 @@ static void test_vitalpetpro_auto_clean() {
   CHECK(other.platform.prefs.count("levoit_ac_mode") == 0);
 }
 
+// The longest timer of the app, 23 h 59 min = 86,340 s. The frame format is
+// that of the captured timers (LEVOIT_UART.md, "Timer Encoding").
+static void test_timer_day() {
+  Rig vital("VITAL200S");
+  Bytes push = hex("A5 22 00 10 00 00 02 1B 50 00 01 04 44 51 01 00 02 04 44 51 01 00");
+  levoit_finalize_message(push, 0x10);
+  vital.feed(push, 1000);
+  CHECK(vital.host.numbers[NumberType::TIMER] == 1439);
+  CHECK(vital.host.sensors[SensorType::TIMER_CURRENT] == 1439);
+  vital.device.on_number_command(NumberType::TIMER, 1439);
+  const Bytes *sent = vital.platform.last_with(0x19, 0x50);
+  CHECK(sent && Bytes(sent->begin() + 10, sent->end()) == hex("01 04 44 51 01 00"));
+
+  Rig core("CORE300S");
+  core.device.on_number_command(NumberType::TIMER, 1439);
+  sent = core.platform.last_with(0x64, 0xA2);
+  CHECK(sent && Bytes(sent->begin() + 10, sent->end()) == hex("44 51 01 00"));
+}
+
 static void test_vitalpetpro_timer() {
   {
     // After a boot the timer reads idle, not unknown
@@ -2759,6 +2790,7 @@ int main() {
   test_core300s_capture();
   test_core300s_plasma();
   test_room_size();
+  test_timer_day();
   test_command();
   test_dedup();
   test_refused_command();

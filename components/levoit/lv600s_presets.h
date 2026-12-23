@@ -31,7 +31,7 @@ float timer_minutes(const Device &device, int16_t preset) {
 
 template<class Device>
 void set_timer_minutes(Device &device, int16_t &preset, float value) {
-  if (!(value >= 0 && value <= 720)) return;
+  if (!(value >= 0 && value <= 1439)) return;
   const auto minutes = static_cast<int16_t>(std::lround(value));
   if (minutes == 0) {
     preset = unset;

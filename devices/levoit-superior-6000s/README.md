@@ -38,7 +38,7 @@ share. This page has the information that is particular to the Superior 6000S.
 |----------|--------|-------|
 | `fan` | — | on/off, speeds **1–9**, modes Manual / Sleep / Auto / Humidity / Dry |
 | `number` | `humidity_target` | target relative humidity (%) |
-| `number` | `timer` | **hours**, 0–12, 0 = off (refer to the note below). Steps of 15 minutes are in [`timer-step.yaml`](./timer-step.yaml) until a release has them |
+| `number` | `timer` | **hours**, 0–12, 0 = off (refer to the note below). Steps of 15 minutes, up to 23.75, are in [`timer-step.yaml`](./timer-step.yaml) until a release has them |
 | `sensor` | `humidity` | measured RH (%) |
 | `sensor` | `temperature` | measured temperature (°C) |
 | `sensor` | `filter_life_mcu` | filter (wick) life as the MCU reports it; `filter_low` is on below 5 % |

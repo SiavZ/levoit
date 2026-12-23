@@ -318,7 +318,7 @@ namespace levoit
         {
           uint32_t remaining_secs = t.value_u32;
           float remaining_hours = remaining_secs / 3600.0f;
-          uint16_t remaining_min = (uint16_t)remaining_secs / 60;
+          uint16_t remaining_min = (uint16_t)(remaining_secs / 60);
           ESP_LOGV(TAG_SUP, "TimerRemaining=%u sec (%.2f h)", (unsigned)remaining_secs, remaining_hours);
           self->publish_sensor(SensorType::TIMER_CURRENT, remaining_hours);
           self->publish_text_sensor(TextSensorType::TIMER_DURATION_CURRENT, format_duration_minutes(remaining_min));

@@ -68,7 +68,8 @@ TYPE_RANGE = {
         CONF_UNIT_OF_MEASUREMENT: "m²",
         CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
     }),
-    "timer": (0.0, 720.0, 30.0, {
+    # Up to 23 h 59 min, as in the app. The step is for the slider; an action sets any minute
+    "timer": (0.0, 1439.0, 30.0, {
         CONF_DEVICE_CLASS: "duration",
         CONF_UNIT_OF_MEASUREMENT: "min",
     }),

@@ -51,7 +51,7 @@ namespace levoit
         {
         case 0x01:
         {
-          uint16_t initial_min = (uint16_t)t.value_u32 / 60;
+          uint16_t initial_min = (uint16_t)(t.value_u32 / 60);
           ESP_LOGV(TAG_VITAL, "Initial=%u (0x%04X), min = %u", (unsigned)t.value_u32, (unsigned)t.value_u32, initial_min);
           if (self != nullptr){
             self->publish_number(NumberType::TIMER, initial_min);
@@ -63,7 +63,7 @@ namespace levoit
         }
         case 0x02:
         {
-          uint16_t remaining_min = (uint16_t)t.value_u32 / 60;
+          uint16_t remaining_min = (uint16_t)(t.value_u32 / 60);
 
           if (self != nullptr)
           {

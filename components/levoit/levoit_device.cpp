@@ -498,7 +498,7 @@ namespace levoit
                     lv600s_->set_warm_level(static_cast<uint8_t>(std::lround(value)));
                 else if (type == NumberType::HUMIDITY_TARGET && value >= 40 && value <= 80)
                     lv600s_->set_target_humidity(static_cast<uint8_t>(std::lround(value)));
-                else if (type == NumberType::TIMER && value >= 0 && value <= 720)
+                else if (type == NumberType::TIMER && value >= 0 && value <= 1439)
                     lv600s_->set_timer_seconds(static_cast<uint32_t>(std::lround(value)) * 60);
                 return;
             }

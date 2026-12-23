@@ -60,7 +60,7 @@ command.
 | A260 | Warm-enable, mist-enable, level (manual) |
 | 4114 | RH target, 00 00 00 (humidity mode) |
 | 4082 | RH target, 00 00 00 00 00 (sleep) |
-| A264 | Timer seconds LE32, 0 cancels, max 43200 |
+| A264 | Timer seconds LE32, 0 cancels. The component sends up to 86340 (23 h 59 min, as the app) |
 | A265 | Read remaining time; 2/4-byte LE reply |
 | A266 | Report: remaining LE32, total LE32 |
 | A129 | Wi-Fi pattern, on-ms LE16, off-ms LE16, repetitions |
