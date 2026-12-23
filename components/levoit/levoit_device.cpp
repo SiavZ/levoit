@@ -669,8 +669,8 @@ namespace levoit
             case NumberType::LED_BRIGHTNESS_MIN:
             case NumberType::LED_SPEED:
                 // Starts the breathing with its own values, not those of the night light
-                if (this->idle_breathing_max_ > 0)
-                    this->set_pending_led(this->idle_breathing_max_, this->idle_breathing_ct_);
+                if (this->breathing_max_ > 0)
+                    this->set_pending_led(this->breathing_max_, this->breathing_ct_);
                 this->sendCommand(setSproutLightBreathing);
                 break;
 
@@ -1796,6 +1796,8 @@ namespace levoit
                     ESP_LOGW(TAG, "No light status yet, nothing sent");
                     return;
                 }
+                if (commandType == setSproutLightBreathing)
+                    this->set_breathing(this->pending_led_bri_, this->pending_led_ct_);
                 // Try Sprout-specific commands first, fall back to Vital for shared commands
                 message = build_sprout_command(this, commandType);
                 if (message.empty())

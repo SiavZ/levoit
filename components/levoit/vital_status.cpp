@@ -603,7 +603,7 @@ namespace levoit
             bri_pct = sprout_breathing_max;
             ct_k = sprout_breathing_ct;
           }
-          self->set_idle_breathing(sprout_breathing_on ? 0 : sprout_breathing_max, sprout_breathing_ct);
+          self->set_breathing(sprout_breathing_max, sprout_breathing_ct);
         }
         // The next command repeats them, also after an ESP restart
         if (bri_pct > 0)

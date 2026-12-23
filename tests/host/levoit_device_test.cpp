@@ -638,6 +638,16 @@ static void test_sprout_light_off() {
     const Bytes *breathing = rig.platform.last_with(0x0C, 0x55);
     CHECK(breathing && Bytes(breathing->begin() + 10, breathing->end()) ==
                            hex("01 01 01 03 02 BE 0A 02 01 03 04 01 2B 05 01 49"));
+    // Started with other values, it keeps those: also before the next status, also after the night light
+    const Bytes started = hex("01 01 01 03 02 B8 0B 02 01 03 04 01 0A 05 01 3C");
+    rig.device.sendSproutLightDirect(true, true, 60, 3000);
+    rig.device.on_number_command(NumberType::LED_BRIGHTNESS_MIN, 10);
+    breathing = rig.platform.last_with(0x0C, 0x55);
+    CHECK(breathing && Bytes(breathing->begin() + 10, breathing->end()) == started);
+    rig.device.sendSproutLightDirect(true, false, 38, 2600);
+    rig.device.on_number_command(NumberType::LED_BRIGHTNESS_MIN, 10);
+    breathing = rig.platform.last_with(0x0C, 0x55);
+    CHECK(breathing && Bytes(breathing->begin() + 10, breathing->end()) == started);
   }
   {
     Rig rig("SPROUT");
