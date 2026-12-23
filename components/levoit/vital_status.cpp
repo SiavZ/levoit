@@ -593,12 +593,17 @@ namespace levoit
         // The unit keeps the light's values while it is off
         uint8_t bri_pct = sprout_nightlight_bri;
         uint16_t ct_k = sprout_nightlight_ct;
-        if (sprout_breathing_on && sprout_breathing_params_known)
+        if (sprout_breathing_params_known)
         {
-          bri_pct = sprout_breathing_max;
-          ct_k = sprout_breathing_ct;
+          // Also the breathing's own values, while it is off
           self->publish_number(NumberType::LED_BRIGHTNESS_MIN, sprout_breathing_min);
           self->publish_number(NumberType::LED_SPEED, sprout_breathing_speed);
+          if (sprout_breathing_on)
+          {
+            bri_pct = sprout_breathing_max;
+            ct_k = sprout_breathing_ct;
+          }
+          self->set_idle_breathing(sprout_breathing_on ? 0 : sprout_breathing_max, sprout_breathing_ct);
         }
         // The next command repeats them, also after an ESP restart
         if (bri_pct > 0)

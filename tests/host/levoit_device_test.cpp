@@ -608,12 +608,6 @@ static void test_filter_reset() {
 // (devices/levoit-sprout/uart/uart_dumps, "light off/on", 1.471).
 static void test_sprout_light_off() {
   const Bytes off = hex("02 0B 55 00 01 01 00 02 01 26 03 02 28 0A");
-  {
-    Rig rig("SPROUT");
-    rig.device.sendSproutLightDirect(true, false, 0x26, 2600);
-    rig.device.sendCommand(CommandType::setSproutLedOff);
-    CHECK(Bytes(rig.platform.tx.back().begin() + 6, rig.platform.tx.back().end()) == off);
-  }
   // After an ESP restart the values come from the status: 1.908, light off
   Bytes status = hex("A5 22 10 00 00 00 02 00 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 02 04 01 04 05 01 04 06 01 01 "
                      "07 01 01 08 01 00 09 01 04 0B 02 41 06 0C 02 26 05 0D 02 D0 07 0E 01 00 0F 01 02 10 02 A7 04 11 02 "
@@ -622,6 +616,11 @@ static void test_sprout_light_off() {
   levoit_finalize_message(status, 0x10);
   {
     Rig rig("SPROUT");
+    // Before the first status, nothing is known to send along
+    rig.device.on_number_command(NumberType::LED_SPEED, 3);
+    rig.device.on_select_command(SelectType::LIGHT_MODE, 1);
+    rig.device.on_switch_command(SwitchType::LED_RING, false);
+    CHECK(rig.platform.tx.empty());
     rig.feed(status, 1000);
     rig.device.sendCommand(CommandType::setSproutLedOff);
     CHECK(Bytes(rig.platform.tx.back().begin() + 6, rig.platform.tx.back().end()) == off);
@@ -633,6 +632,12 @@ static void test_sprout_light_off() {
     levoit_finalize_message(dark, 0x12);
     rig.feed(dark, 1100);
     CHECK(rig.host.light_brightness == 0.0f && rig.device.get_pending_led_bri() == 0x26);
+    // Tag 25 keeps the breathing's own values while it is off: 5 s, 2750 K, 43 to 73 %
+    CHECK(rig.host.numbers[NumberType::LED_SPEED] == 5 && rig.host.numbers[NumberType::LED_BRIGHTNESS_MIN] == 0x2B);
+    rig.device.on_number_command(NumberType::LED_SPEED, 3);
+    const Bytes *breathing = rig.platform.last_with(0x0C, 0x55);
+    CHECK(breathing && Bytes(breathing->begin() + 10, breathing->end()) ==
+                           hex("01 01 01 03 02 BE 0A 02 01 03 04 01 2B 05 01 49"));
   }
   {
     Rig rig("SPROUT");
@@ -641,6 +646,12 @@ static void test_sprout_light_off() {
     rig.feed(status, 1000);
     CHECK(rig.device.get_pending_led_bri() == 0x49 && rig.device.get_pending_led_ct() == 0x0ABE);
     CHECK(rig.host.light_on && rig.host.light_breathing && rig.host.light_brightness == 0.73f && rig.host.light_ct == 0x0ABE);
+    // While it runs, the brightness set last is its maximum
+    rig.device.sendSproutLightDirect(true, true, 60, 3000);
+    rig.device.on_number_command(NumberType::LED_BRIGHTNESS_MIN, 10);
+    const Bytes *breathing = rig.platform.last_with(0x0C, 0x55);
+    CHECK(breathing && Bytes(breathing->begin() + 10, breathing->end()) ==
+                           hex("01 01 01 03 02 B8 0B 02 01 05 04 01 0A 05 01 3C"));
   }
 }
 
@@ -2729,6 +2740,13 @@ static void test_timer_day() {
   vital.device.on_number_command(NumberType::TIMER, 1439);
   const Bytes *sent = vital.platform.last_with(0x19, 0x50);
   CHECK(sent && Bytes(sent->begin() + 10, sent->end()) == hex("01 04 44 51 01 00"));
+
+  // A Superior number without a max_value takes 1200 as hours
+  Rig superior("SUPERIOR6000S");
+  superior.device.on_number_command(NumberType::TIMER, 23.75f);
+  const size_t sent_before = superior.platform.tx.size();
+  superior.device.on_number_command(NumberType::TIMER, 1200);
+  CHECK(superior.platform.tx.size() == sent_before && superior.host.numbers[NumberType::TIMER] == 23.75f);
 
   Rig core("CORE300S");
   core.device.on_number_command(NumberType::TIMER, 1439);

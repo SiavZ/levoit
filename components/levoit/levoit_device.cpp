@@ -123,6 +123,7 @@ namespace levoit
         }
         void LevoitDevice::publish_sprout_light(bool on, float brightness, float color_temp, bool breathing)
         {
+            this->sprout_light_seen_ = true;
             host_->sprout_light_changed(on, brightness, color_temp, breathing);
         }
 
@@ -533,10 +534,17 @@ namespace levoit
                 return;
             }
             // As for the white noise switch
-            if ((type == NumberType::WHITE_NOISE_MIN || type == NumberType::WHITE_NOISE_FAN_LEVEL) &&
-                this->has_white_noise_step() && !this->bulk_prefs_.valid())
+            const bool no_sleep_prefs =
+                (type == NumberType::WHITE_NOISE_MIN || type == NumberType::WHITE_NOISE_FAN_LEVEL) &&
+                this->has_white_noise_step() && !this->bulk_prefs_.valid();
+            // Hours on this model. Without a max_value in the YAML the number takes
+            // minutes, more hours than the countdown holds
+            const bool over_a_day =
+                type == NumberType::TIMER && this->model_ == ModelType::SUPERIOR6000S && !(value < 24.0f);
+            if (no_sleep_prefs || over_a_day)
             {
-                ESP_LOGW(TAG, "This unit has not reported its sleep preferences");
+                ESP_LOGW(TAG, "%s", over_a_day ? "The timer of this model is in hours, less than 24"
+                                               : "This unit has not reported its sleep preferences");
                 float last = NAN;
                 this->state_.get_number(type, last);
                 host_->number_changed(type, last);
@@ -660,6 +668,9 @@ namespace levoit
 
             case NumberType::LED_BRIGHTNESS_MIN:
             case NumberType::LED_SPEED:
+                // Starts the breathing with its own values, not those of the night light
+                if (this->idle_breathing_max_ > 0)
+                    this->set_pending_led(this->idle_breathing_max_, this->idle_breathing_ct_);
                 this->sendCommand(setSproutLightBreathing);
                 break;
 
@@ -1778,6 +1789,13 @@ namespace levoit
             }
             else if (this->model_ == ModelType::SPROUT)
             {
+                // A light command carries all values of the light: the first status brings them
+                if (!this->sprout_light_seen_ && (commandType == setSproutLedOff || commandType == setSproutLightNightlight ||
+                                                  commandType == setSproutLightBreathing))
+                {
+                    ESP_LOGW(TAG, "No light status yet, nothing sent");
+                    return;
+                }
                 // Try Sprout-specific commands first, fall back to Vital for shared commands
                 message = build_sprout_command(this, commandType);
                 if (message.empty())
