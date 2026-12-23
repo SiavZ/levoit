@@ -542,6 +542,8 @@ Use `model: VITALPETPRO`, with the UART at 115200 like the other Vital models. T
 | Child Lock | switch | `child_lock` | As on the Vital (CMD `02 40 51`, status `0x0E`). The LOCK key also reports here |
 | Self Clean | switch | `self_clean` | Pre-filter self clean, 720 s (status `0x2E`). On starts it (CMD `02 07 55` + `01`). Off pauses it (`02`). A start within the time that a paused run had left resumes that run. A later start starts over. A fan change pauses a running clean. The MCU runs the fan at Manual 1 during the clean |
 | Self Clean Remaining | sensor | `self_clean_remaining` | Seconds left (status `0x2F`) |
+| Self Clean Duration | sensor | `self_clean_duration` | Length of the running self clean in seconds (status `0x30`): 720 for a new run, less for a resumed one, 0 when none runs |
+| Self Clean Paused After | sensor | `self_clean_paused_after` | Seconds the last paused self clean had run (status `0x33`). It stays, also through a resume, until a run completes; then 0 |
 | Self Clean Paused | binary_sensor | `self_clean_paused` | A paused run can still be resumed (status `0x16` = `0x80`) |
 | TVOC, TVOC Level | sensor | `tvoc`, `tvoc_level` | TVOC as the app shows it, 1–500, no unit (status `0x34`), and its level 1–4 (`0x31`) |
 | PM2.5, AQI | sensor | `pm25`, `aqi` | As on the Vital. AQI 1–4 is the app's four steps. In one capture (session10), it looked like the worse of PM2.5 and TVOC |

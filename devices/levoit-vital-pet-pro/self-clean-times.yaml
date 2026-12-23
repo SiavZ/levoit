@@ -1,0 +1,13 @@
+# Vital Pet Pro self clean times. The options are newer than the last release;
+# this moves to common.yaml after the release has them.
+sensor:
+  # Of the running clean, from the MCU: 720 s, or less for a resumed one
+  - platform: levoit
+    levoit: purifier
+    name: Self Clean Duration
+    type: self_clean_duration
+  # Of the last paused clean: how long it had run. 0 again once a clean completes
+  - platform: levoit
+    levoit: purifier
+    name: Self Clean Paused After
+    type: self_clean_paused_after
