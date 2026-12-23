@@ -26,7 +26,7 @@ namespace levoit {
 // index past the end is ignored by the setters and reads as unknown.
 constexpr size_t SWITCH_SLOTS = 19;
 constexpr size_t NUMBER_SLOTS = 26;
-constexpr size_t SENSOR_SLOTS = 22;
+constexpr size_t SENSOR_SLOTS = 23;
 constexpr size_t SELECT_SLOTS = 18;
 constexpr size_t TEXT_SLOTS = 16;
 constexpr size_t BINARY_SLOTS = 14;

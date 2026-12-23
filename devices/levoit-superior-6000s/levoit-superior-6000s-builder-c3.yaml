@@ -111,6 +111,7 @@ number:
     levoit: levoitsuperior6000
     name: "Humidity Target"
     type: humidity_target
+    id: humidity_target_num
     icon: mdi:water-percent
     min_value: 30
     max_value: 80
@@ -122,14 +123,22 @@ sensor:
     levoit: levoitsuperior6000
     name: "Humidity"
     type: humidity
+    id: humidity_sensor
   - platform: levoit
     levoit: levoitsuperior6000
     name: "Temperature"
     type: temperature
+    id: temperature_sensor
   - platform: levoit
     levoit: levoitsuperior6000
     name: "Filter Life (MCU)"
     type: filter_life_mcu
+  # The fan level the MCU runs now (status tag 0x0C), 0 when Humidity or
+  # Smart idles. The fan entity keeps the selected speed (1-9).
+  - platform: levoit
+    levoit: levoitsuperior6000
+    name: "Fan Output"
+    type: fan_output
   - platform: levoit
     levoit: levoitsuperior6000
     name: "Timer Remaining"
@@ -188,11 +197,13 @@ binary_sensor:
     levoit: levoitsuperior6000
     name: "Drying"
     type: dry_active
+    id: dry_active_bs
     icon: mdi:air-filter
   - platform: levoit
     levoit: levoitsuperior6000
     name: "Humidifying"
     type: humidifying
+    id: humidifying_bs
     icon: mdi:water
 
 button:
