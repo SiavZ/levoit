@@ -506,7 +506,7 @@ script:
         if (timer_min_left < 120) {
           new_val = ((timer_min_left / 30) + 1) * 30;
         } else {
-          new_val = ((timer_min_left - 180) / 60 + 1) * 60 + 180;
+          new_val = (timer_min_left / 60 + 1) * 60;
         }
         if (new_val > 720) new_val = 0;
         auto call = id(timer_min).make_call();
