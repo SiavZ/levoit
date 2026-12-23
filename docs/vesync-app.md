@@ -73,9 +73,8 @@ capture is necessary.
 
 | App feature | Record this |
 |---|---|
-| Auto preference type | `setAutoPreference {autoPreferenceType}`, each type. Not certain |
-| Room size | `setAutoPreference`, efficient, with two sizes. Not certain |
-| Time that stays at high speed for the room size | `efficientModeTimeRemain`: record while the fan is at high speed |
+| Care level: Daily Comfort, Focused Care, Advanced Care | `setHealthProtect {group}`: tap the three cards on the Auto tab, one after the other. Probably key `01` of the block `02 21 55`, which the firmware only sends back |
+| Message after an automatic change of speed or power | `healthProtectEvent`: with Dynamic Manual, then Dynamic Sleep on and a low speed, hold smoke at the sensor until the app shows the message, then let the air clear. Probably key `09` of the same block |
 | Cancel of an automatic speed increase | `cancelLevelUp {type}`: record while the purifier has increased its speed |
 
 ## Humidifiers

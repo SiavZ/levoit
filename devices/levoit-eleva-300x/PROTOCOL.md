@@ -133,8 +133,8 @@ Not captured yet: filter reset.
 
 | Key | Meaning | Values seen |
 |-----|---------|-------------|
-| `01` | TBD. Constant within each of the 19 recordings, and the app writes it back unchanged with `02`–`04`. Possibly the auto preference: to settle it, record the UART while the app changes that setting | 1, 2, 3 |
-| `02` | adaptive start, all modes (powers on/off by air quality; VeSync describes it as cloud-only, so the MCU may only store it) | 0/1 |
+| `01` | TBD. Constant within each of the 19 recordings, and the app writes it back unchanged with `02`–`04`. Probably the care level of the app: its request `setHealthProtect` holds `group` (1 Daily Comfort, 2 Focused Care, 3 Advanced Care) and the three switches of `02`–`04`. To settle it, record the UART while tapping the three cards on the Auto tab | 1, 2, 3 |
+| `02` | adaptive start, all modes (powers on/off by air quality). VeSync describes it as cloud-only, but with `02` = 1 the MCU, off, came on by itself about 1 s after its event `09` = 5, with no power command from the ESP (`filter_nongenuine_boot` 26.173 and 75.373, `filter_reset2` 50.841; PM2.5 above 200 each time) | 0/1 |
 | `03` | dynamic manual (manual speed jumps to turbo on pollution), Manual mode only | 0/1 |
 | `04` | dynamic sleep, Sleep mode only | 0/1 |
 | `05` | quiet period on/off, all modes (lowers the fan by one level while active) | 0/1 |
@@ -142,7 +142,7 @@ Not captured yet: filter reset.
 | `07` | quiet window start, seconds after midnight (u32) | 79200 = 22:00, 81000 = 22:30 |
 | `08` | quiet window end, seconds after midnight (u32) | 21600 = 06:00, 25200 = 07:00 |
 | `0b` | TBD (u16) | 1800 |
-| `09` | event, sent alone by the MCU: **7 = quiet period started, 8 = ended** | 7, 8 |
+| `09` | event, sent alone by the MCU: **7 = quiet period started, 8 = ended**. 5 came before the MCU turned itself on (see `02`); that it means the adaptive start is not settled | 5, 7, 8 |
 
 The ESP always writes keys `01`–`04` as one group and `05`–`08` as one group. Set examples:
 
