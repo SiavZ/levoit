@@ -667,9 +667,7 @@ script:
     mode: restart
     then:
       - delay: 90ms
-      - binary_sensor.template.publish:
-          id: btn_power
-          state: OFF
+      # Only a key that is down gets a release: a first OFF for a key never pressed counts as a click from the start
       - lambda: |-
           if (id(btn_power).state) id(btn_power).publish_state(false); 
           if (id(btn_display).state) id(btn_display).publish_state(false);
