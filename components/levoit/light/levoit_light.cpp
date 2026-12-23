@@ -72,8 +72,9 @@ void LevoitSproutLight::write_state(light::LightState *state) {
 
 void LevoitSproutLight::apply_from_mcu(bool on, float brightness, float color_temp, bool breathing) {
   if (state_ == nullptr) return;
-  // Don't override HA's in-flight transition with stale MCU status
-  if (state_->is_transformer_active()) return;
+  // Don't override HA's in-flight transition with stale MCU status. Before the
+  // first status the only transition is ESPHome's own "off" at startup
+  if (synced_ && state_->is_transformer_active()) return;
 
   // MCU turned on from device button: bri=0 means ESP must supply last known settings
   if (on && brightness < 0.01f && !breathing && parent_ != nullptr) {
@@ -135,13 +136,15 @@ void LevoitNightlight::write_state(light::LightState *state) {
 }
 
 void LevoitNightlight::apply_from_mcu(bool on, uint8_t red, uint8_t green, uint8_t blue) {
+  const bool first = !reported_;
   reported_ = true;
   reported_on_ = on;
   reported_rgb_[0] = red;
   reported_rgb_[1] = green;
   reported_rgb_[2] = blue;
   if (state_ == nullptr) return;
-  if (state_->is_transformer_active()) return;
+  // The first status also ends the transition of ESPHome's "off" at startup
+  if (!first && state_->is_transformer_active()) return;
   auto call = state_->make_call();
   call.set_transition_length(0);
   call.set_state(on);

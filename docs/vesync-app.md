@@ -62,7 +62,6 @@ that model.
 
 | App feature | Record this |
 |---|---|
-| Sleep mode | `setPurifierMode {workMode: sleep}`. European version. Not certain for the US version |
 | Lamp switch and lamp type | `setLampSwitch {lampSwitch}`, then change the lamp type. Not certain which units show it |
 | Baby sleep | A schedule or timer with the Baby sleep action. The app has no switch for it |
 | Power-up sound | `setPowerSoundSwitch {powerSoundSwitch}`. European version |
@@ -127,6 +126,7 @@ ESPHome has them:
 - **Date of the last filter reset:** the history of the filter percentage.
 - **Run time of the pre-filter and carbon filter:** helpers and automations.
 - **White noise timer on the Sprout:** a timer that sets the sound to Off.
+- **Outdoor temperature and air quality:** a weather or air quality integration.
 - **Wi-Fi signal:** the `wifi_signal` sensor of ESPHome.
 - **Update of the Wi-Fi module:** an ESPHome update. It does not change the MCU
   firmware.
