@@ -41,8 +41,7 @@ namespace esphome
                 ESP_LOGI(TAG, "Reset filter stats: used_cadr=0, total_runtime=0");
                 if (this->parent_->has_mcu_filter_reset())
                 {
-                    // Core200S: the MCU keeps a filter counter of its own that the
-                    // stock app resets with 01 E4 A5, so clear that too. It is not
+                    // The stock app resets the MCU too, so do the same. That is not
                     // what feeds the sensor - the ESP-side estimate above is.
                     this->parent_->sendCommand(CommandType::resetFilter);
                     // Eleva 300X: the stock app follows the reset with

@@ -129,8 +129,11 @@ namespace levoit
       // key 03 (captured: 03 01 00); filter life lives on the ESP, so reset
       // our counters. Ahead of the dedup gate: two panel resets in a row carry
       // the same payload.
-      // Vital Pet Pro: the same frame from its panel (devices/levoit-vital-pet-pro/uart/session20.txt).
-      if ((model == ModelType::ELEVA300X || model == ModelType::VITALPETPRO) &&
+      // Vital Pet Pro: the same frame from its panel (devices/levoit-vital-pet-pro/uart/session20.txt);
+      // Vital 100S / 200S too, after 5 s on the button (devices/Levoit Uart
+      // Communication.xlsx, "Commands and Responses" row 120).
+      if ((model == ModelType::ELEVA300X || model == ModelType::VITALPETPRO ||
+           model == ModelType::VITAL100S || model == ModelType::VITAL200S) &&
           msg_type == 0x22 && ptype0 == 0x05 && ptype1 == 0x55 &&
           payload_len >= 2 && payload[0] == 0x03)
       {
@@ -155,10 +158,11 @@ namespace levoit
         self->send_eleva_local_time();
       }
 
-      // Core200S / Core300S: the MCU pushes 01 E4 A5 when the filter is reset
+      // Core200S / Core300S / Core400S: the MCU pushes 01 E4 A5 when the filter is reset
       // with the button on the unit itself (captured in
       // devices/levoit-core200s/uart/filter_from_device.txt; on a Core 300S,
-      // holding Sleep for 3 s sends the same frame with payload 0x00). The same
+      // holding Sleep for 3 s sends the same frame with payload 0x00; the Core
+      // 400S too, "Commands and Responses" row 109 of the sheet). The same
       // message travels the other way with payload 0x00 as the reset command.
       //
       // The payload is NOT a reliable marker: MCU 2.0.11 pushes 0x01, while
@@ -169,7 +173,7 @@ namespace levoit
       // Handled ahead of the dedup gate below, because two panel resets in a
       // row carry an identical payload and the second would otherwise be
       // skipped.
-      if ((model == ModelType::CORE200S || model == ModelType::CORE300S) &&
+      if ((model == ModelType::CORE200S || model == ModelType::CORE300S || model == ModelType::CORE400S) &&
           msg_type == 0x22 && ptype0 == 0xE4 && ptype1 == 0xA5)
       {
         ESP_LOGI(TAG_DEC, "Filter reset from the unit's button");

@@ -45,7 +45,7 @@ the Vital 200S.
 | Filter Life Left | sensor | % remaining |
 | Filter Low | binary_sensor | On when < 5% |
 | Filter Lifetime | number | Configurable in months |
-| Reset Filter Stats | button | Resets CADR/runtime counters |
+| Reset Filter Stats | button | Resets CADR/runtime counters and sends the filter reset command to the MCU |
 | Timer | number | Run timer in minutes |
 | White Noise Preset | switch | Custom sleep step: the fan runs at a set level for a time. Applies only when Sleep Mode Type is not Default. In [`white-noise.yaml`](./white-noise.yaml) until a release has it. Not tested on hardware |
 | White Noise Minutes | number | 1–239 min, in the same file |
