@@ -40,7 +40,7 @@ the LV-PUR 131S.
   * Display on/off control and brightness
   * Reset filter button (hold for 5s until the beep, or trigger it from HA)
   * Timer support (30 minutes to 12 hours with the Timer button, any minute up to 12 hours from HA)
-  * Child Lock: the buttons of the panel do nothing. To turn it off at the panel, hold the Display button for 5 seconds
+  * Child Lock: the buttons of the panel and the reset filter button do nothing. To turn it off at the panel, hold the Display button for 5 seconds
   * Display on at power on: the power button lights the display, or leaves the display as it is
 
 * **Unique Features**

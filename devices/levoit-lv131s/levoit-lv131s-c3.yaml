@@ -76,9 +76,11 @@ uart:
         - lambda:  |-
             //UARTDebug::log_hex(direction, bytes, ':'); // show serial bytes
             //ESP_LOGI("tobi","BTN1 - power press");
+            // Child Lock: only the Display key gets through (hold it for 5 s to turn the lock off).
+            // Every other packet returns before the release check restarts, or it would keep Display "held"
+            if(id(swi_child_lock).state && !(bytes.size()==3 && bytes[0]==0x1A && bytes[1]==0x1B && bytes[2]==0x53)) return;
             if(bytes.size()==3){
-              // Child Lock: only the Display key gets through (hold it for 5 s to turn the lock off)
-              if(bytes[0]==0x1A && (!id(swi_child_lock).state || (bytes[1]==0x1B && bytes[2]==0x53))){
+              if(bytes[0]==0x1A){
                 if(bytes[1]==0x1B && bytes[2]==0x5A) id(btn_power).publish_state(true); 
                 if(bytes[1]==0x1B && bytes[2]==0x53) id(btn_display).publish_state(true);
                 if(bytes[1]==0x1B && bytes[2]==0x5B) id(btn_sleep).publish_state(true); 
@@ -125,6 +127,10 @@ globals:
     type: bool
     restore_value: no
     initial_value: 'false' 
+  - id: timer_sec
+    type: int
+    restore_value: no
+    initial_value: '0'
 switch:
   - platform: template
     name: "Display"
@@ -222,6 +228,7 @@ number:
     on_value:
       then: 
         lambda: |-
+          id(timer_sec) = 0; // a new value starts a full minute
           int total_min = id(timer_min).state;
           if(total_min==0){
             id(timer_text).publish_state("Off");
@@ -354,6 +361,8 @@ binary_sensor:
         pullup: true
     internal: true
     id: reset
+    filters:
+      - lambda: return x && !id(swi_child_lock).state; // Child Lock holds this button too
     on_press:
       then: 
         - delay: 5000ms
@@ -510,21 +519,23 @@ interval:
           if(id(timer_min).state>0){
             id(show_dots) = !id(show_dots);
           }
-
-  - interval: 60s
-    then: 
-      - lambda: |-
-          bool power = id(fan_lv131).state;
-          if(power && id(timer_min).state > 0){
+          // The countdown: 60 of these seconds after the timer was set, not the next tick of a free minute.
+          // ceil: the API also takes a fraction, which would step past 0 and never end
+          if(id(fan_lv131).state && id(timer_min).state > 0 && ++id(timer_sec) >= 60){
               auto call = id(timer_min).make_call();
-              auto new_val = id(timer_min).state-1;
+              auto new_val = std::ceil(id(timer_min).state)-1;
               call.set_value(new_val);
               call.perform();
               if(new_val == 0){
                 auto call2 = id(fan_lv131).turn_off();
                 call2.perform();
               }
-          }          
+          }
+
+  - interval: 60s
+    then:
+      - lambda: |-
+          bool power = id(fan_lv131).state;
           if(power){
             id(cfm_min_used) += id(current_cfm).state;
           }
