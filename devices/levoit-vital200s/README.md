@@ -23,7 +23,7 @@ the Vital 200S.
 | Fan Speeds | 4 |
 | CADR (spec) | 415 m³/h |
 | Noise | 23–58 dB |
-| Room Size | 9–87 m² (97–936 ft²) |
+| Room Size | 9–167 m² (97–1,798 ft²) |
 | ESPHome | 2026.6.0+ |
 | PM Sensor | PM1003 |
 
@@ -33,7 +33,7 @@ the Vital 200S.
 |---------|------|-------|
 | Fan | fan | 4 speeds, presets: Manual / Auto / Sleep / Pet |
 | Auto Mode | select | Default / Quiet / Efficient |
-| Auto Mode Room Size | number | 9–87 m² |
+| Auto Mode Room Size | number | 9–167 m² |
 | Auto Mode High Fan Time | text_sensor | Remaining high-speed runtime in efficient mode |
 | Efficiency Counter | sensor | Seconds remaining at high fan speed |
 | Display | switch | Toggle LED display |

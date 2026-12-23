@@ -15,4 +15,5 @@ esp32:
 
 packages:
   common: !include common.yaml
+  room_size: !include room-size.yaml
   source: !include ../packages/source_local.yaml

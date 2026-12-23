@@ -23,6 +23,7 @@
 #include <string>
 #include <vector>
 
+#include "../../components/levoit/decoder_helpers.h"
 #include "../../components/levoit/levoit_device.h"
 #include "../../components/levoit/levoit_message.h"
 #include "../../components/levoit/superior_commands.h"
@@ -206,6 +207,68 @@ static void test_core300s_capture() {
   bool display = true;
   CHECK(rig.device.try_get_switch_state(SwitchType::DISPLAY, display) && !display);
   CHECK(rig.device.state().fan.power == 0 && rig.device.state().fan.speed == 1);
+}
+
+// The limits of the app in sq ft, and the raw values captured at them
+// (LEVOIT_UART.md, "Room Size Encoding")
+static void test_room_size() {
+  const struct {
+    const char *model;
+    float sq_ft;
+    uint16_t raw;
+  } cases[] = {
+      {"CORE600S", 100, 130},  // devices/levoit-core600s/uart/core600s_dump.txt, 68.985
+      {"CORE600S", 3186, 4142},  // the same, 67.245
+      {"SPROUT", 100, 189},  // devices/levoit-sprout/uart/uart_dumps, 22.454
+      {"SPROUT", 630, 1191},  // the same, 19.999
+      // devices/Levoit Uart Communication.xlsx
+      {"VITAL100S", 100, 132},
+      {"VITAL100S", 600, 792},
+      {"VITAL200S", 100, 130},
+      {"VITAL200S", 1800, 2340},
+      {"CORE300S", 100, 315},
+      {"CORE300S", 400, 1260},
+      {"CORE400S", 400, 1260},  // no capture of its own, nor the Core 200S
+      {"CORE200S", 400, 1260},
+  };
+  for (const auto &c : cases) {
+    Rig rig(c.model);
+    // 100 sq ft is 9 m² in the entities, which start there
+    rig.device.on_number_command(NumberType::EFFICIENCY_ROOM_SIZE, c.sq_ft == 100 ? 9.0f : c.sq_ft / 10.764f);
+    Bytes want = std::string(c.model).rfind("CORE", 0) == 0 ? hex("01 E6 A5 00 02") : hex("02 02 55 00 02 01 02 03 02");
+    want.push_back(c.raw & 0xFF);
+    want.push_back(c.raw >> 8);
+    CHECK(!rig.platform.tx.empty());
+    if (!rig.platform.tx.empty())
+      CHECK(Bytes(rig.platform.tx.front().begin() + 6, rig.platform.tx.front().end()) == want);
+  }
+
+  // The app's largest sizes read back within the limits of the entities
+  CHECK(limit_room_size(decode_room_size_m2(ModelType::SPROUT, 1191), 58) == 58);
+  CHECK(limit_room_size(decode_room_size_m2(ModelType::VITAL100S, 792), 55) == 55);
+  CHECK(limit_room_size(decode_room_size_m2(ModelType::VITAL200S, 2340), 167) == 167);
+  CHECK(limit_room_size(57.5f, 58) == 57.5f);
+  CHECK(limit_room_size(296, 147) == 296);  // a limit the owner set lower: show the real value
+
+  // The status answers in the same dumps: 67.423 and 71.403, then 3.180
+  Rig core("CORE600S");
+  Bytes push = hex("A5 22 2C 1C 00 00 01 40 41 00 01 00 02 01 00 01 01 00 64 01 00 04 B6 00 00 02 2E 10 00 00 01 01 00 01");
+  levoit_finalize_message(push, 0x2C);
+  core.feed(push, 1000);
+  CHECK(core.host.numbers[NumberType::EFFICIENCY_ROOM_SIZE] == 296);
+  push[26] = 0x82;
+  push[27] = 0x00;
+  levoit_finalize_message(push, 0x2D);
+  core.feed(push, 2000);
+  CHECK(core.host.numbers[NumberType::EFFICIENCY_ROOM_SIZE] == 9);
+
+  Rig sprout("SPROUT");
+  push = hex("A5 22 10 59 00 00 02 00 55 00 00 01 01 01 03 05 00 01 02 01 00 03 01 00 04 01 FF 05 01 02 06 01 01 07 01 01 "
+             "08 01 00 09 01 01 0B 02 00 00 0C 02 00 00 0D 02 00 00 0E 01 00 0F 01 00 10 02 A7 04 11 02 00 00 12 01 01 "
+             "16 01 00 24 04 00 64 AC 0D 25 06 00 01 AC 0D 00 1E 26 01 00 27 02 00 00");
+  levoit_finalize_message(push, 0x10);
+  sprout.feed(push, 1000);
+  CHECK(std::fabs(sprout.host.numbers[NumberType::EFFICIENCY_ROOM_SIZE] - 58.5f) < 0.1f);  // 630 sq ft
 }
 
 // A command from the host: the requested value is in the state at once, the
@@ -2443,6 +2506,7 @@ int main() {
   test_superior_sheet_commands();
   test_superior_mcu_2_0_11_capture();
   test_core300s_capture();
+  test_room_size();
   test_command();
   test_dedup();
   test_refused_command();

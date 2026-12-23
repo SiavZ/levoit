@@ -29,7 +29,7 @@ all devices. This page has the steps that are particular to the Core 600S.
 |---------|------|-------|
 | Fan | fan | 4 speeds, presets: Manual / Auto / Sleep |
 | Auto Mode | select | Default / Quiet / Room Size / ECO |
-| Auto Mode Room Size | number | 9–147 m² |
+| Auto Mode Room Size | number | 9–147 m². To 296 m², as in the app, with [`room-size.yaml`](./room-size.yaml) until a release has the right factor |
 | Display | switch | Toggle LED display |
 | Child Lock | switch | |
 | Light Detect | switch | Auto-dims display when ambient light is low |
