@@ -19,7 +19,8 @@ from .. import Levoit, CONF_LEVOIT_ID, levoit_ns, levoit_core_ns
 CONF_TYPE = "type"
 
 LevoitNumber = levoit_ns.class_("LevoitNumber", number.Number, cg.Component)
-NumberType = levoit_core_ns.enum("NumberType")
+# is_class: the flat name WHITE_NOISE_FAN_LEVEL belongs to SelectType
+NumberType = levoit_core_ns.enum("NumberType", is_class=True)
 
 TYPE_MAP = {
     "timer": NumberType.TIMER,
@@ -30,6 +31,7 @@ TYPE_MAP = {
     "quick_clean_fan_level": NumberType.QUICK_CLEAN_FAN_LEVEL,
     "daytime_fan_level": NumberType.DAYTIME_FAN_LEVEL,
     "white_noise_min": NumberType.WHITE_NOISE_MIN,
+    "white_noise_fan_level": NumberType.WHITE_NOISE_FAN_LEVEL,
     "sleep_mode_min": NumberType.SLEEP_MODE_MIN,
     "sleep_minutes": NumberType.SLEEP_MODE_MIN,
     "sleep_fan_level": NumberType.SLEEP_FAN_LEVEL,
@@ -108,6 +110,16 @@ TYPE_RANGE = {
         CONF_DEVICE_CLASS: "duration",
         CONF_UNIT_OF_MEASUREMENT: "min",
         CONF_ICON: "mdi:broom",
+        CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
+    }),
+    "white_noise_min": (1.0, 239.0, 1.0, {
+        CONF_DEVICE_CLASS: "duration",
+        CONF_UNIT_OF_MEASUREMENT: "min",
+        CONF_ICON: "mdi:fan-clock",
+        CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
+    }),
+    "white_noise_fan_level": (0.0, 4.0, 1.0, {
+        CONF_ICON: "mdi:fan",
         CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
     }),
     "quick_clean_fan_level": (0.0, 5.0, 1.0, {

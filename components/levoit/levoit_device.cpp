@@ -381,6 +381,16 @@ namespace levoit
                 host_->switch_changed(type, last);
                 return;
             }
+            // The bulk write needs all 12 preferences from the MCU; without them
+            // nothing is sent and the switch goes back.
+            if (type == SwitchType::WHITE_NOISE && this->has_white_noise_step() && !this->bulk_prefs_.valid())
+            {
+                ESP_LOGW(TAG, "This unit has not reported its sleep preferences");
+                bool last = false;
+                this->state_.get_switch(type, last);
+                host_->switch_changed(type, last);
+                return;
+            }
             // The requested value is the state until the MCU reports back,
             // which is what the builders read through try_get_switch_state.
             this->state_.set_switch(type, state);
@@ -421,7 +431,10 @@ namespace levoit
                 break;
 
             case SwitchType::WHITE_NOISE:
-                this->sendCommand(state ? setSproutWhiteNoiseOn : setSproutWhiteNoiseOff);
+                if (this->has_white_noise_step())
+                    this->sendCommand(setBulkPrefs);
+                else
+                    this->sendCommand(state ? setSproutWhiteNoiseOn : setSproutWhiteNoiseOff);
                 break;
 
             case SwitchType::LED_RING:
@@ -507,13 +520,18 @@ namespace levoit
                 this->petpro_auto_clean_publish_();
                 return;
             }
+            // As for the white noise switch
+            const bool no_sleep_prefs =
+                (type == NumberType::WHITE_NOISE_MIN || type == NumberType::WHITE_NOISE_FAN_LEVEL) &&
+                this->has_white_noise_step() && !this->bulk_prefs_.valid();
             // Hours on this model. Without a max_value in the YAML the number takes
             // minutes, more hours than the countdown holds
             const bool over_a_day =
                 type == NumberType::TIMER && this->model_ == ModelType::SUPERIOR6000S && !(value < 24.0f);
-            if (over_a_day)
+            if (no_sleep_prefs || over_a_day)
             {
-                ESP_LOGW(TAG, "The timer of this model is in hours, less than 24");
+                ESP_LOGW(TAG, "%s", over_a_day ? "The timer of this model is in hours, less than 24"
+                                               : "This unit has not reported its sleep preferences");
                 float last = NAN;
                 this->state_.get_number(type, last);
                 host_->number_changed(type, last);
@@ -629,6 +647,12 @@ namespace levoit
                 this->sendCommand(setBulkPrefs);
                 break;
 
+            case NumberType::WHITE_NOISE_MIN:
+            case NumberType::WHITE_NOISE_FAN_LEVEL:
+                if (this->has_white_noise_step())
+                    this->sendCommand(setBulkPrefs);
+                break;
+
             case NumberType::LED_BRIGHTNESS_MIN:
             case NumberType::LED_SPEED:
                 this->sendCommand(setSproutLightBreathing);
@@ -668,7 +692,7 @@ namespace levoit
                 break;
 
             default:
-                // WHITE_NOISE_MIN, USED_CADR, TOTAL_RUNTIME:
+                // USED_CADR, TOTAL_RUNTIME:
                 // ESP-side values, nothing to send to the MCU
                 break;
             }

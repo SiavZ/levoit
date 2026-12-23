@@ -274,9 +274,9 @@ Each block is `[tag:1] [len:1] [value:len]`.
 | `0x19` | 1 | Quick clean enabled | `0x00`/`0x01` | — |
 | `0x1A` | 2 | Quick clean minutes | LE16 | — |
 | `0x1B` | 1 | Quick clean fan level | `0x00`–`0x04`, `0x00`=minimum | — |
-| `0x1C` | 1 | White noise enabled | `0x00`/`0x01` | — |
-| `0x1D` | 1 | White noise minutes | duration | — |
-| `0x1E` | 1 | White noise fan level | `0x01`–`0x04` | — |
+| `0x1C` | 1 | White noise enabled *(Vital 100S / 200S)* | `0x00`/`0x01` | `white_noise` switch |
+| `0x1D` | 2 | White noise minutes | LE16 | `white_noise_min` number |
+| `0x1E` | 1 | White noise fan level | `0x00`–`0x04`, `0x00`=minimum. Level 0 is not in a capture: it rests on the note in the UART sheet and on the app | `white_noise_fan_level` number |
 | `0x1F` | 1 | Sleep fan level | `0x00`–`0x05`, `0x00`=minimum, `0x05`=auto. Level 0 is not in a capture: it rests on the note in the UART sheet and on the app | — |
 | `0x20` | 2 | Sleep mode minutes | LE16 | — |
 | `0x21` | 1 | Daytime enabled | `0x00`/`0x01` | — |
