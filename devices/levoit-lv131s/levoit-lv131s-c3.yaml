@@ -516,7 +516,7 @@ script:
       - lambda: |- 
           float speed = 0;
           if(id(fan_lv131).state){
-            auto ps = id(fan_lv131).get_preset_mode()!=nullptr?id(fan_lv131).get_preset_mode():"";
+            auto ps = id(fan_lv131).get_preset_mode();
             switch (id(fan_lv131).speed) {
               case 1: speed = 0.4f; break;
               case 2: speed = 0.6f; break; 
@@ -547,7 +547,7 @@ script:
     mode: restart
     then:
       - lambda: |-
-          auto ps = id(fan_lv131).get_preset_mode()!=nullptr?id(fan_lv131).get_preset_mode():"";
+          auto ps = id(fan_lv131).get_preset_mode();
           if (ps =="Auto"){
             ESP_LOGI("TS","from auto speed");
             auto aqi = id(aqi_pm10).state;
@@ -572,7 +572,7 @@ script:
     mode: restart
     then:
       - lambda: |-
-          auto ps = id(fan_lv131).get_preset_mode()!=nullptr?id(fan_lv131).get_preset_mode():"";
+          auto ps = id(fan_lv131).get_preset_mode();
           if(id(fan_lv131).state && ps==""){
             auto call = id(fan_lv131).turn_on();
             call.set_speed(2);
@@ -589,17 +589,17 @@ script:
     then:
       - delay: 10ms
       - lambda: |-
-          const char *ps = id(fan_lv131).get_preset_mode()!=nullptr?id(fan_lv131).get_preset_mode():"";
-          ESP_LOGI("TS","from preset, current: %s",ps);
+          auto ps = id(fan_lv131).get_preset_mode();
+          ESP_LOGI("TS","from preset, current: %s",ps.str().c_str());
           ESP_LOGI("TS","Last %s",id(last_fan_mode).c_str());
           //ignore empty ps
-          if(ps && ps != ""){
+          if(!ps.empty()){
             //save last ps
-            id(last_fan_mode) = ps;
+            id(last_fan_mode) = ps.str();
             // on preset turn on!
             if(!id(fan_lv131).state ){
               auto call = id(fan_lv131).turn_on();
-              call.set_preset_mode(ps);
+              call.set_preset_mode(id(last_fan_mode));
               call.perform();
             }
             if(ps=="Sleep" && id(fan_lv131).speed != 1){
@@ -617,7 +617,7 @@ script:
     then:
       - lambda: |-
           if(id(fan_lv131).state){
-            auto ps = id(fan_lv131).get_preset_mode()!=nullptr?id(fan_lv131).get_preset_mode():"";
+            auto ps = id(fan_lv131).get_preset_mode();
             auto last_ps = id(last_fan_mode);
             auto call = id(fan_lv131).turn_on();
             if(id(keep_last_fan_mode)){
@@ -806,7 +806,7 @@ script:
             }  
 
             //Fan modes
-            auto psm = id(fan_lv131).get_preset_mode()!=nullptr?id(fan_lv131).get_preset_mode():"";
+            auto psm = id(fan_lv131).get_preset_mode();
             if (psm  == "Auto") {
               id(display_bits)[11] = id(display_bits)[11] | 0x02;
               id(display_bits)[12] = id(display_bits)[12] | 0x01;              
