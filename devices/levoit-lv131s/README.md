@@ -36,6 +36,9 @@ the LV-PUR 131S.
 
 * **Home Assistant Integration** (no cloud necessary)
   * Full fan support: 3 manual speeds, plus Auto and Sleep modes
+  * Auto follows each change of the AQI level
+  * A turn-on from HA with a speed runs at that speed
+  * After a restart the fan is off. The next turn-on without a speed uses the last mode
   * Filter lifetime tracking from the actual runtime and usage
   * Display on/off control and brightness
   * Reset filter button (hold for 5s until the beep, or trigger it from HA)

@@ -174,13 +174,23 @@ fan:
       - Auto
       - Sleep    
     on_state:
+    # Off without a preset or a speed: speed 2 waits for the next turn-on, which may name another one
+    - lambda: |-
+        if (!x->state && (x->get_preset_mode().empty() || x->speed == 0)) x->speed = 2;
     - script.execute: update_fan_speed
     on_turn_on:
     - script.execute: fan_turn_on
     on_turn_off:
     - script.execute: fan_turn_off
     on_preset_set:
-    - script.execute: fan_update_preset
+    # The preset restored at the start is only remembered, it does not turn the fan on
+    - if:
+        condition:
+          lambda: return App.is_setup_complete();
+        then:
+        - script.execute: fan_update_preset
+        else:
+        - lambda: id(last_fan_mode) = x.str();
     on_speed_set:
     - script.execute: fan_update_speed
 
@@ -239,7 +249,7 @@ number:
           if (total_min > 720) total_min = 720;  // clamp max if needed
           int hh = total_min / 60;
           int mm = total_min % 60;
-          static char buf[6];  // enough for "199:59" + null
+          static char buf[16];  // fits any int of minutes, so the compiler sees no overflow
           sprintf(buf, "%d:%02d", hh, mm);
           id(timer_text).publish_state(buf);
 sensor:      
@@ -305,7 +315,7 @@ sensor:
       then:
         - script.execute: update_fan_auto_speed
     filters:
-      - delta: 1.0
+      - delta: 0.5 # levels: a change of one passes
   - platform: template
     name: "Current CFM"
     id: current_cfm
@@ -632,7 +642,7 @@ script:
           auto ps = id(fan_lv131).get_preset_mode();
           if(id(fan_lv131).state && ps==""){
             auto call = id(fan_lv131).turn_on();
-            call.set_speed(2);
+            call.set_preset_mode("Manual");
             call.perform();
           }   
       # Auto: the air quality may have moved while the fan was off. Waits until fan_update_preset is through
