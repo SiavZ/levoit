@@ -178,7 +178,7 @@ The payload starts at frame byte **[10]** (offset 0 in the payload arrays below)
 | 13 | B.23 | Child lock | `0x00`=off, `0x01`=on |
 | 14 | B.24 | Auto mode | `0x00`=Default, `0x01`=Quiet, `0x02`=Room Size |
 | 15–16 | B.25–B.26 | Efficiency area | LE16 raw (refer to [Room Size Encoding](#room-size-encoding)) |
-| 17 | B.27 | Error | `0x00`=ok, non-zero=sensor error |
+| 17 | B.27 | Error | `0x00`=ok, non-zero=perhaps a sensor error; no capture of a fault confirms it |
 
 ### Core 300S — CMD `01 32 40` (19 bytes)
 
