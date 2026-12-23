@@ -606,7 +606,7 @@ On the Vital 100S / 200S, white noise is a step of Custom sleep in which the fan
 | Auto Mode | select | `auto_mode` | Auto mode type. The options change with the model (refer to the table below) **Not for Core200S** |
 | Auto Mode Room Size | number | `efficiency_room_size` | MCU-reported room area for efficient auto mode in m². It shows the device status (`0` outside Room Size). A new value goes to the MCU at once and switches the fan to Auto. In the Core 300S / 400S / 600S and Vital configs, it is a **diagnostic** entity: set the Preset instead **Not for Core200S / EverestAir** |
 | Auto Mode Room Size Preset | number | `auto_profile_room_size_input` | The room size to use. The component sends it when you select Room Size/Efficient, and **at once when Room Size is already active**. It persists across reboots, so Default/Quiet status resets do not erase the target. **Not for Core200S / EverestAir** |
-| Efficiency Counter | sensor | `efficiency_counter` | Seconds remaining at high fan speed in efficient auto mode **Vital only** |
+| Efficiency Counter | sensor | `efficiency_counter` | Seconds remaining at high fan speed in efficient auto mode **Vital, Sprout and Core600S only** |
 | Auto Mode High Fan Time | text_sensor | `auto_mode_room_size_high_fan` | Time still running at high speed in efficient auto mode, human readable **Vital only** |
 
 Auto Mode configures the purifier's automatic behavior. It is different from the active fan preset/mode. On models with fan Auto support, a change of Auto Mode enters the fan's Auto preset. Direct fan speed changes switch the fan preset to Manual.

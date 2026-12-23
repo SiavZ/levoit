@@ -238,6 +238,7 @@ The layout is the same as Core 300S, with these differences:
 | 14 | B.24 | Child lock | `0x00`=off, `0x01`=on |
 | 15 | B.25 | Auto mode | `0x00`=Default, `0x01`=Quiet, `0x02`=Room Size, `0x03`=ECO |
 | 16–17 | B.26–B.27 | Efficiency area | LE16 raw (refer to [Room Size Encoding](#room-size-encoding)) |
+| 18–19 | B.28–B.29 | Efficiency counter | LE16 seconds left at high speed. One second after Auto started with Room Size `4142`, it was `4141`. Otherwise `0` ([dump](./devices/levoit-core600s/uart/core600s_dump.txt), 35.586) |
 | 21 | B.31 | Light detect | `0x00`=off, `0x01`=on |
 
 ---
