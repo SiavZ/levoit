@@ -100,12 +100,9 @@ or reverse?
 
 | Feature | Type | Notes |
 |---------|------|-------|
-| LED Ring | switch | Decorative front LED ring on/off (restores nightlight mode) |
-| Light Mode | select | Off / Nightlight / Breathing |
-| LED Brightness | number | Nightlight brightness AND breathing max brightness (0–4095 LE16) |
-| LED Color Temperature | number | Nightlight color temperature (0–255, default 58) |
-| LED Brightness Min | number | Breathing mode minimum brightness (0–255) |
-| LED Breathing Time | number | Breathing cycle duration in seconds (1–10) |
+| LED Ring | light | Decorative front LED ring: on/off, brightness, color temperature (2000–3500 K) and the effect "Breathing". The brightness is also the maximum of the breathing. While the unit breathes, the light shows the brightness and color temperature of the breathing. When you stop the breathing at the unit, Home Assistant keeps the color temperature of the breathing and sends it with its next change of the steady light. After the first status, the color temperature of the steady light is not read back from the unit |
+| LED Brightness Min | number | Minimum brightness of the breathing (0–100 %). A change starts the breathing |
+| LED Breathing Time (s) | number | Breathing cycle duration in seconds (1–10). A change starts the breathing |
 | White Noise | switch | Enable / disable white noise playback |
 | White Noise Sound | select | Off / sound 1–6 (MP3 files from `data/`, the ESP32 plays them through I2S) |
 | White Noise Volume | number | Playback volume (0–255). The ESP32 controls it, not the MCU |

@@ -123,14 +123,14 @@ namespace levoit
         }
         void LevoitDevice::publish_sprout_light(bool on, float brightness, float color_temp, bool breathing)
         {
+            this->sprout_light_seen_ = true;
             host_->sprout_light_changed(on, brightness, color_temp, breathing);
         }
 
         void LevoitDevice::sendSproutLightDirect(bool on, bool breathing, uint8_t bri_pct, uint16_t ct_k)
         {
             // Store values so build_sprout_command reads them instead of number states
-            this->pending_led_bri_ = bri_pct;
-            this->pending_led_ct_ = ct_k;
+            this->set_pending_led(bri_pct, ct_k);
             if (!on) {
                 this->sendCommand(setSproutLedOff);
             } else if (breathing) {
@@ -681,6 +681,9 @@ namespace levoit
 
             case NumberType::LED_BRIGHTNESS_MIN:
             case NumberType::LED_SPEED:
+                // Starts the breathing with its own values, not those of the night light
+                if (this->breathing_max_ > 0)
+                    this->set_pending_led(this->breathing_max_, this->breathing_ct_);
                 this->sendCommand(setSproutLightBreathing);
                 break;
 
@@ -1799,6 +1802,15 @@ namespace levoit
             }
             else if (this->model_ == ModelType::SPROUT)
             {
+                // A light command carries all values of the light: the first status brings them
+                if (!this->sprout_light_seen_ && (commandType == setSproutLedOff || commandType == setSproutLightNightlight ||
+                                                  commandType == setSproutLightBreathing))
+                {
+                    ESP_LOGW(TAG, "No light status yet, nothing sent");
+                    return;
+                }
+                if (commandType == setSproutLightBreathing)
+                    this->set_breathing(this->pending_led_bri_, this->pending_led_ct_);
                 // Try Sprout-specific commands first, fall back to Vital for shared commands
                 message = build_sprout_command(this, commandType);
                 if (message.empty())

@@ -10,6 +10,8 @@ namespace esphome {
 namespace levoit_component {
 
 static const char *const TAG = "levoit.light";
+static constexpr float SPROUT_MIN_MIREDS = 1000000.0f / 3500.0f;
+static constexpr float SPROUT_MAX_MIREDS = 1000000.0f / 2000.0f;
 
 void LevoitSproutLight::setup_state(light::LightState *state) {
   state_ = state;
@@ -26,10 +28,10 @@ void LevoitSproutLight::setup_state(light::LightState *state) {
 light::LightTraits LevoitSproutLight::get_traits() {
   auto traits = light::LightTraits();
   // COLOR_TEMPERATURE mode gives HA both a brightness slider and a color temp slider.
-  // Range: 2000K (500 mireds, warm) to 3500K (286 mireds, cool)
+  // Range: 2000K (warm) to 3500K (cool)
   traits.set_supported_color_modes({light::ColorMode::COLOR_TEMPERATURE});
-  traits.set_min_mireds(286.0f);
-  traits.set_max_mireds(500.0f);
+  traits.set_min_mireds(SPROUT_MIN_MIREDS);
+  traits.set_max_mireds(SPROUT_MAX_MIREDS);
   return traits;
 }
 
@@ -39,6 +41,11 @@ void LevoitSproutLight::write_state(light::LightState *state) {
     return;
   }
   if (parent_ == nullptr) return;
+  if (!synced_) {
+    // ESPHome writes "off" at startup, before the first status brings the light's state
+    ESP_LOGD(TAG, "LED: no status yet, nothing sent");
+    return;
+  }
   bool is_on = state->current_values.is_on();
   // get_color_temperature() returns mireds directly (same value ESPHome logs)
   float ct_mireds = state->current_values.get_color_temperature();
@@ -49,13 +56,14 @@ void LevoitSproutLight::write_state(light::LightState *state) {
   if (bri_pct > 100) bri_pct = 100;
 
   // color temp: mireds → Kelvin, clamped to device range 2000–3500K
-  if (ct_mireds < 286.0f) ct_mireds = 286.0f;
-  if (ct_mireds > 500.0f) ct_mireds = 500.0f;
+  if (ct_mireds < SPROUT_MIN_MIREDS) ct_mireds = SPROUT_MIN_MIREDS;
+  if (ct_mireds > SPROUT_MAX_MIREDS) ct_mireds = SPROUT_MAX_MIREDS;
   uint16_t ct_k = static_cast<uint16_t>(1000000.0f / ct_mireds + 0.5f);
 
   if (!is_on) {
     ESP_LOGD(TAG, "LED off");
-    parent_->sendCommand(setSproutLedOff);
+    // With the values: the last step of a fade left a brightness of 0
+    parent_->sendSproutLightDirect(false, false, bri_pct, ct_k);
   } else if (breathing_active_) {
     ESP_LOGD(TAG, "LED breathing: bri_pct=%u ct_k=%u", bri_pct, ct_k);
     parent_->sendSproutLightDirect(true, true, bri_pct, ct_k);
@@ -67,8 +75,9 @@ void LevoitSproutLight::write_state(light::LightState *state) {
 
 void LevoitSproutLight::apply_from_mcu(bool on, float brightness, float color_temp, bool breathing) {
   if (state_ == nullptr) return;
-  // Don't override HA's in-flight transition with stale MCU status
-  if (state_->is_transformer_active()) return;
+  // Don't override HA's in-flight transition with stale MCU status. Before the
+  // first status the only transition is ESPHome's own "off" at startup
+  if (synced_ && state_->is_transformer_active()) return;
 
   // MCU turned on from device button: bri=0 means ESP must supply last known settings
   if (on && brightness < 0.01f && !breathing && parent_ != nullptr) {
@@ -86,8 +95,15 @@ void LevoitSproutLight::apply_from_mcu(bool on, float brightness, float color_te
   } else {
     call.set_state(true);
     call.set_brightness(brightness);
-    // CT and effect are write-only: syncing them back from MCU causes feedback loops.
+    // The effect, and the CT of the steady light, are write-only: syncing them back from MCU causes feedback loops.
   }
+  if ((!synced_ || breathing) && brightness > 0.0f && color_temp > 0.0f) {
+    // The first status also brings what the next "on" sends, as nothing was sent yet.
+    // Breathing has its own CT, and a number may have started it: "off" sends both back
+    call.set_brightness(brightness);
+    call.set_color_temperature(1000000.0f / color_temp);
+  }
+  synced_ = true;
   call.perform();
   // publishing_ is reset inside write_state when the perform()-triggered call arrives
 }

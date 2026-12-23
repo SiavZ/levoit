@@ -138,6 +138,8 @@ struct FakeHost : LevoitHost {
   bool nightlight_on{false};
   Bytes nightlight_rgb;
   int nightlight_reports{0};
+  bool light_on{false}, light_breathing{false};
+  float light_brightness{-1}, light_ct{-1};
 
   void switch_changed(SwitchType t, bool v) override { switches[t] = v; }
   void number_changed(NumberType t, float v) override { numbers[t] = v; }
@@ -155,6 +157,12 @@ struct FakeHost : LevoitHost {
     nightlight_reports++;
     nightlight_on = on;
     nightlight_rgb = {r, g, b};
+  }
+  void sprout_light_changed(bool on, float brightness, float color_temp, bool breathing) override {
+    light_on = on;
+    light_brightness = brightness;
+    light_ct = color_temp;
+    light_breathing = breathing;
   }
 };
 
@@ -695,6 +703,77 @@ static void test_off_fan_level() {
   CHECK(classic.host.fan_power == 0 && classic.device.fan_off_level_unknown());
   classic.feed(hex("A5 02 13 14 00 77 01 85 40 00 19 00 01 01 00 01 00 64 00 2D 30 17 00 00 00 00"), 2000);
   CHECK(classic.host.fan_power == 1 && classic.host.fan_speed == -1 && !classic.device.fan_off_level_unknown());
+}
+
+// Off keeps the brightness and colour, as the app sends it
+// (devices/levoit-sprout/uart/uart_dumps, "light off/on", 1.471).
+static void test_sprout_light_off() {
+  const Bytes off = hex("02 0B 55 00 01 01 00 02 01 26 03 02 28 0A");
+  // After an ESP restart the values come from the status: 1.908, light off
+  Bytes status = hex("A5 22 10 00 00 00 02 00 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 02 04 01 04 05 01 04 06 01 01 "
+                     "07 01 01 08 01 00 09 01 04 0B 02 41 06 0C 02 26 05 0D 02 D0 07 0E 01 00 0F 01 02 10 02 A7 04 11 02 "
+                     "4D 04 12 01 01 16 01 00 24 04 00 26 28 0A 25 06 00 05 BE 0A 2B 49 26 01 00 27 02 B4 07");
+  status[3] = status.size() - 6;
+  levoit_finalize_message(status, 0x10);
+  {
+    Rig rig("SPROUT");
+    // Before the first status, nothing is known to send along
+    rig.device.on_number_command(NumberType::LED_SPEED, 3);
+    rig.device.on_select_command(SelectType::LIGHT_MODE, 1);
+    rig.device.on_switch_command(SwitchType::LED_RING, false);
+    CHECK(rig.platform.tx.empty());
+    // Made-up frame, no capture has one: a status without light tags says nothing about the light
+    Bytes no_light = hex("A5 22 0F 00 00 00 02 00 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 00 04 01 02 05 01 02");
+    no_light[3] = no_light.size() - 6;
+    levoit_finalize_message(no_light, 0x0F);
+    rig.feed(no_light, 900);
+    CHECK(rig.host.fan_power == 1 && rig.host.fan_speed == 2);
+    CHECK(rig.host.light_brightness == -1 && rig.host.switches.count(SwitchType::LED_RING) == 0);
+    rig.platform.tx.clear();  // its ACK
+    rig.device.sendCommand(CommandType::setSproutLedOff);
+    CHECK(rig.platform.tx.empty());
+    rig.feed(status, 1000);
+    rig.device.sendCommand(CommandType::setSproutLedOff);
+    CHECK(Bytes(rig.platform.tx.back().begin() + 6, rig.platform.tx.back().end()) == off);
+    // The light entity hears them too, for the next "on"
+    CHECK(!rig.host.light_on && rig.host.light_brightness == 0.38f && rig.host.light_ct == 2600);
+    // A status without a brightness leaves the last known one
+    Bytes dark = status;
+    dark[dark.size() - 18] = 0x00;
+    levoit_finalize_message(dark, 0x12);
+    rig.feed(dark, 1100);
+    CHECK(rig.host.light_brightness == 0.0f && rig.device.get_pending_led_bri() == 0x26);
+    // Tag 25 keeps the breathing's own values while it is off: 5 s, 2750 K, 43 to 73 %
+    CHECK(rig.host.numbers[NumberType::LED_SPEED] == 5 && rig.host.numbers[NumberType::LED_BRIGHTNESS_MIN] == 0x2B);
+    rig.device.on_number_command(NumberType::LED_SPEED, 3);
+    const Bytes *breathing = rig.platform.last_with(0x0C, 0x55);
+    CHECK(breathing && Bytes(breathing->begin() + 10, breathing->end()) ==
+                           hex("01 01 01 03 02 BE 0A 02 01 03 04 01 2B 05 01 49"));
+    // Started with other values, it keeps those: also before the next status, also after the night light
+    const Bytes started = hex("01 01 01 03 02 B8 0B 02 01 03 04 01 0A 05 01 3C");
+    rig.device.sendSproutLightDirect(true, true, 60, 3000);
+    rig.device.on_number_command(NumberType::LED_BRIGHTNESS_MIN, 10);
+    breathing = rig.platform.last_with(0x0C, 0x55);
+    CHECK(breathing && Bytes(breathing->begin() + 10, breathing->end()) == started);
+    rig.device.sendSproutLightDirect(true, false, 38, 2600);
+    rig.device.on_number_command(NumberType::LED_BRIGHTNESS_MIN, 10);
+    breathing = rig.platform.last_with(0x0C, 0x55);
+    CHECK(breathing && Bytes(breathing->begin() + 10, breathing->end()) == started);
+  }
+  {
+    Rig rig("SPROUT");
+    status[status.size() - 13] = 0x01;  // breathing on
+    levoit_finalize_message(status, 0x11);
+    rig.feed(status, 1000);
+    CHECK(rig.device.get_pending_led_bri() == 0x49 && rig.device.get_pending_led_ct() == 0x0ABE);
+    CHECK(rig.host.light_on && rig.host.light_breathing && rig.host.light_brightness == 0.73f && rig.host.light_ct == 0x0ABE);
+    // While it runs, the brightness set last is its maximum
+    rig.device.sendSproutLightDirect(true, true, 60, 3000);
+    rig.device.on_number_command(NumberType::LED_BRIGHTNESS_MIN, 10);
+    const Bytes *breathing = rig.platform.last_with(0x0C, 0x55);
+    CHECK(breathing && Bytes(breathing->begin() + 10, breathing->end()) ==
+                           hex("01 01 01 03 02 B8 0B 02 01 05 04 01 0A 05 01 3C"));
+  }
 }
 
 // The ACK bytes, as test_uart_integrity.py checked them against captures.
@@ -2910,6 +2989,7 @@ int main() {
   test_filter_led();
   test_filter_reset();
   test_off_fan_level();
+  test_sprout_light_off();
   test_acks();
   test_version_guard();
   test_parser();
