@@ -46,7 +46,7 @@ to the Core 400S.
 | Reset Filter Stats | button | Resets CADR/runtime counters and sends the filter reset command to the MCU |
 | Timer | number | Run timer in minutes |
 | MCU Version | text_sensor | |
-| Error | text_sensor | "Ok" or "Sensor Error" |
+| Error | text_sensor | Always "Ok". The firmware does not read an error from this MCU |
 
 <img src="./images/ha.png" width="600" alt="ha">
 

@@ -14,7 +14,7 @@ A5  <type>  <cmd0> <cmd1> <cmd2>  <len>  [payload...]  <checksum>
 |-----------|-------|
 | `0x22`    | SEND (ESP→MCU) |
 | `0x12`    | ACKN (MCU→ESP, Core/Vital) |
-| `0x52`    | RESP (MCU→ESP, Core 600S) |
+| `0x52`    | RESP (an ACK from the ESP, or a refusal from the MCU; refer to [Message Types](../../LEVOIT_UART.md#message-types)) |
 
 The HLA shows decoded frames as:
 

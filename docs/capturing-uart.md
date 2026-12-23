@@ -60,7 +60,7 @@ The folder [`logic2/levoit_uart/`](../logic2/levoit_uart/) contains a High-Level
 5. Add a second **Levoit UART Extractor** HLA on top of the second Async Serial.
 6. Set its **Channel** to `MCU->ESP`.
 
-The decoded packets appear as: `[MCU->ESP] RESP(0x52) |  CMD=01 40 41  |  PAY=00 01 ...`
+The decoded packets appear as: `[ESP->MCU] RESP(0x52) |  CMD=01 40 41  |  PAY=`
 
 Both HLAs run side by side, so that you can see the full request/response exchange in one view.
 
