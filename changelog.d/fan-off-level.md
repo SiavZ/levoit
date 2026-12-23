@@ -1,2 +1,2 @@
 [levoit][fix] Turn on at a set speed
-Core 600S and Sprout: turning on at the top speed sends the speed; the level `FF` reported while off read as the top speed, so only power was sent ([`core600s_dump.txt`](./devices/levoit-core600s/uart/core600s_dump.txt), [`uart_dumps`](./devices/levoit-sprout/uart/uart_dumps)); not tested on hardware
+"on" at a speed sends the speed on the units that report no level while off: their level `FF` read as the top speed, so only power was sent. Captured on the Core 600S, Sprout ([`uart_dumps`](./devices/levoit-sprout/uart/uart_dumps)) and Vital 200S, documented for the Core 400S; not tested on hardware

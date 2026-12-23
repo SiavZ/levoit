@@ -233,7 +233,7 @@ The layout is the same as Core 300S, with these differences:
 
 | Offset | Frame byte | Field | Values |
 |--------|------------|-------|--------|
-| 5 | B.15 | Fan speed | `0x01`–`0x04` |
+| 5 | B.15 | Fan speed | `0x01`–`0x04`, `0x00` in Sleep, `0xFF` while off ([dump](./devices/levoit-core600s/uart/core600s_dump.txt), 36.580 and 17.669) |
 | 8 | B.18 | Display | `0x00`=off, non-zero=on |
 | 11 | B.21 | AQI | `0x01`–`0x04` |
 | 12–13 | B.22–B.23 | PM2.5 | LE16 µg/m³ |
@@ -256,7 +256,7 @@ Each block is `[tag:1] [len:1] [value:len]`.
 | `0x01` | 3 | MCU version | bytes: patch, minor, major | `mcu_version` |
 | `0x02` | 1 | Power | `0x00`=off, `0x01`=on | fan power |
 | `0x03` | 1 | Fan mode | `0x00`=Manual, `0x01`=Sleep, `0x02`=Auto, `0x05`=Pet | fan preset |
-| `0x04` | 1 | Fan level | `0x00`=min … `0x04`=max | fan speed % |
+| `0x04` | 1 | Fan level | `0x00`=min … `0x04`=max, `0xFF` while off (Vital 200S, Sprout) | fan speed %; `0xFF` keeps the last one |
 | `0x05` | 1 | Fan speed (alt) | alternative speed representation | — |
 | `0x06` | 1 | Display illuminated | `0x00`=off, `0x01`=on | `display` switch |
 | `0x07` | 1 | Display state | display on/off state | — |

@@ -145,9 +145,7 @@ namespace levoit
         self->publish_sensor(SensorType::EFFICIENCY_COUNTER, (unsigned)((payload[19] << 8) | payload[18]));
 
                   ESP_LOGV(TAG_CORE, "Core600S fan: power=%d speed=%d mode=%d", power, fan_speed, (int)fan_mode);
-        // [5] is 0xFF while off (core600s_dump.txt, 21.052): no level, so the fan
-        // keeps its last speed and "on at 100%" is not taken as "no change"
-        self->apply_fan_status(power, fan_speed == 0xFF ? -1 : fan_speed, fan_mode);
+        self->apply_fan_status(power, fan_speed, fan_mode);
         return;
       }
 

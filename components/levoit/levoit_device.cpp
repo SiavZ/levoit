@@ -208,6 +208,16 @@ namespace levoit
         void LevoitDevice::apply_fan_status(int power, int speed, int mode)
         {
             this->fan_status_seen_ = true;
+            // 0xFF is no level on any model. The units that send it do so while
+            // off (captured: Core 600S, Sprout, Vital 200S; LEVOIT_UART.md: Core
+            // 400S). Clamped, it read as the top speed, and "on at 100%" was
+            // taken as "no change".
+            if (speed == 0xFF)
+                speed = -1;
+            if (speed != -1)
+                this->fan_off_level_unknown_ = false;
+            else if (power == 0)
+                this->fan_off_level_unknown_ = true;
             if (speed != -1)
                 this->fan_sleep_speed_ = (speed == 0);
             // Every report goes to the fan entity, as before: it merges the

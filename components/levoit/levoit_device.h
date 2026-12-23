@@ -122,6 +122,9 @@ class LevoitDevice {
   // means "not reported in this frame, leave the field alone". Do not narrow
   // these - the Vital and Superior decoders rely on that sentinel.
   void apply_fan_status(int power, int speed, int mode);
+  // True while the unit is off and its reports carry no fan level: the speed
+  // it comes back on at is then not known here.
+  bool fan_off_level_unknown() const { return this->fan_off_level_unknown_; }
   // The selected manual speed where the status carries it apart from the
   // running speed (FanState::selected_speed); call before apply_fan_status.
   void set_selected_speed(int speed) { this->state_.fan.selected_speed = speed; }
@@ -467,6 +470,7 @@ class LevoitDevice {
   bool petpro_clean_running_{false};
   uint32_t last_autoclean_check_{0};
   bool fan_sleep_speed_{false};  // true when MCU reports FanLevel 0 (Sleep or Auto-low speed)
+  bool fan_off_level_unknown_{false};  // the last off report carried no fan level
 
   uint16_t cadr = 235;
   uint8_t buffer_[512];

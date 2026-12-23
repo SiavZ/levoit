@@ -157,7 +157,11 @@ namespace esphome
                     preset == nullptr && (superior_not_manual ||
                     (cur_preset != "Manual" && (!cur_preset.empty() ||
                      (parent_ && parent_->get_model() == ModelType::SUPERIOR6000S))));
-                if (new_speed != cur_speed || leaving_preset)
+                // A unit that reports no level while off can come back on at
+                // another speed than the one last seen here, so "on at N" sends N
+                // as well. Units that report their level while off are unchanged.
+                const bool resume_unknown = power_cmd == 1 && parent_ && parent_->device().fan_off_level_unknown();
+                if (new_speed != cur_speed || leaving_preset || resume_unknown)
                 {
                     this->speed = new_speed;
                     speed_cmd = new_speed;

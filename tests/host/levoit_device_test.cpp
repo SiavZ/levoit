@@ -208,6 +208,7 @@ static void test_core300s_capture() {
   rig.feed(hex("A5 22 D4 17 00 D6 01 32 40 00 00 00 01 00 00 01 00 00 01 FF 00 01 01 00 00 00 00 00 00"), 3000);
   CHECK(rig.host.fan_power == 0 && rig.host.fan_speed == 1 && rig.host.fan_mode == 0);
   CHECK(rig.device.state().fan.selected_speed == 1);
+  CHECK(!rig.device.fan_off_level_unknown());  // the off report carries the level
   CHECK(rig.host.fan_reports == 3);
   CHECK(rig.platform.acks() == 3);
 
@@ -607,13 +608,46 @@ static void test_filter_reset() {
 // Off reports the fan level FF: no level, so the fan keeps the last one and
 // "on at 100 %" is not taken as "no change". Core 600S:
 // devices/levoit-core600s/uart/core600s_dump.txt, 23.641 then 17.669; Sprout:
-// devices/levoit-sprout/uart/uart_dumps, 7.071 then 5.075.
+// devices/levoit-sprout/uart/uart_dumps, 7.071 then 5.075; Vital 200S:
+// devices/Levoit Uart Communication.xlsx, sheet "Vital 200s", rows 80 and 77.
+// The Core 400S has no capture: LEVOIT_UART.md gives FF at offset 5 as off.
 static void test_off_fan_level() {
   Rig core("CORE600S");
   core.feed(hex("A5 22 0A 1C 00 0A 01 40 41 00 01 00 02 01 00 01 01 00 64 01 00 04 D4 00 00 02 2E 10 00 00 01 01 00 01"), 1000);
   CHECK(core.host.fan_power == 1 && core.host.fan_speed == 1);
+  CHECK(!core.device.fan_off_level_unknown());
   core.feed(hex("A5 22 09 1C 00 72 01 40 41 00 01 00 02 00 00 FF 01 00 00 01 00 04 D4 00 00 02 2E 10 00 00 01 01 00 01"), 2000);
   CHECK(core.host.fan_power == 0 && core.host.fan_speed == 1);
+  // The speed it comes back on at is not known: the fan sends "on at N" in full
+  CHECK(core.device.fan_off_level_unknown());
+
+  Rig vital("VITAL200S");
+  const Bytes vital_on = hex("A5 22 CC 6C 00 AA 02 00 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 00 04 01 03 05 01 03 06 01 01 07 01 01 "
+                             "08 01 00 09 01 02 0A 01 54 0B 02 1A 00 0E 01 00 0F 01 00 10 02 00 00 11 02 00 00 12 01 01 13 01 00 16 01 00 "
+                             "17 01 00 18 01 00 19 01 01 1A 02 05 00 1B 01 03 1C 01 01 1D 02 2D 00 1E 01 01 20 02 E0 01 1F 01 05 21 01 01 "
+                             "22 01 02 23 01 01");
+  vital.feed(vital_on, 1000);
+  CHECK(vital.host.fan_power == 1 && vital.host.fan_speed == 3);
+  vital.feed(hex("A5 22 E1 6C 00 A7 02 00 55 00 00 01 01 01 03 05 00 01 02 01 00 03 01 00 04 01 FF 05 01 01 06 01 00 07 01 01 "
+                 "08 01 00 09 01 01 0A 01 5B 0B 02 0B 00 0E 01 00 0F 01 00 10 02 00 00 11 02 00 00 12 01 00 13 01 00 16 01 00 "
+                 "17 01 00 18 01 00 19 01 01 1A 02 05 00 1B 01 03 1C 01 01 1D 02 2D 00 1E 01 01 20 02 E0 01 1F 01 05 21 01 01 "
+                 "22 01 02 23 01 01"), 2000);
+  CHECK(vital.host.fan_power == 0 && vital.host.fan_speed == 3);
+  CHECK(vital.device.fan_off_level_unknown());
+  vital.feed(vital_on, 3000);
+  CHECK(vital.host.fan_power == 1 && !vital.device.fan_off_level_unknown());
+
+  Rig core400("CORE400S");
+  Bytes c400 = hex("A5 22 00 16 00 00 01 30 40 00 00 00 01 01 00 04 00 64 01 00 01 01 00 00 01 AD 01 00");
+  levoit_finalize_message(c400, 0x20);
+  core400.feed(c400, 1000);
+  CHECK(core400.host.fan_power == 1 && core400.host.fan_speed == 4);
+  c400[13] = 0x00;
+  c400[15] = 0xFF;
+  levoit_finalize_message(c400, 0x21);
+  core400.feed(c400, 2000);
+  CHECK(core400.host.fan_power == 0 && core400.host.fan_speed == 4);
+  CHECK(core400.device.fan_off_level_unknown());
 
   auto status = [](const char *payload, uint8_t seq) {
     Bytes f = hex("A5 22 00 00 00 00 02 00 55 00");
