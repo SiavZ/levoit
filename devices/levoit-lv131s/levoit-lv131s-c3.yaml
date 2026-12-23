@@ -77,7 +77,8 @@ uart:
             //UARTDebug::log_hex(direction, bytes, ':'); // show serial bytes
             //ESP_LOGI("tobi","BTN1 - power press");
             if(bytes.size()==3){
-              if(bytes[0]==0x1A){
+              // Child Lock: only the Display key gets through (hold it for 5 s to turn the lock off)
+              if(bytes[0]==0x1A && (!id(swi_child_lock).state || (bytes[1]==0x1B && bytes[2]==0x53))){
                 if(bytes[1]==0x1B && bytes[2]==0x5A) id(btn_power).publish_state(true); 
                 if(bytes[1]==0x1B && bytes[2]==0x53) id(btn_display).publish_state(true);
                 if(bytes[1]==0x1B && bytes[2]==0x5B) id(btn_sleep).publish_state(true); 
@@ -139,6 +140,22 @@ switch:
     optimistic: true
     entity_category: CONFIG
     icon: "mdi:volume-high"
+  # The app's Display Lock: the keys of the panel do nothing
+  - platform: template
+    name: "Child Lock"
+    id: swi_child_lock
+    restore_mode: RESTORE_DEFAULT_OFF
+    optimistic: true
+    entity_category: CONFIG
+    icon: "mdi:lock"
+  # The app's Display Option: the power key lights the display (on), or leaves it as it is (off)
+  - platform: template
+    name: "Display on at power on"
+    id: swi_display_power_on
+    restore_mode: RESTORE_DEFAULT_ON
+    optimistic: true
+    entity_category: CONFIG
+    icon: "mdi:lightbulb-on-outline"
 
 fan:
   - platform: template
@@ -194,6 +211,8 @@ number:
     step: 1
   - platform: template
     id: timer_min
+    name: "Timer (min)"
+    icon: mdi:timer-outline
     optimistic: true
     min_value: 0
     max_value: 720
@@ -365,18 +384,35 @@ binary_sensor:
       max_length: 2500ms   
       then:
         - fan.toggle: fan_lv131
-        - switch.turn_on: swi_display
+        - if:
+            condition:
+              switch.is_on: swi_display_power_on
+            then:
+              - switch.turn_on: swi_display
         - script.execute: play_beep
 
   - platform: template
     id: btn_display
     trigger_on_initial_state: true
     on_click:
-      min_length: 50ms
-      max_length: 2500ms  
-      then:
-       - switch.toggle: swi_display
-       - script.execute: play_beep
+      - min_length: 50ms
+        max_length: 2500ms
+        then:
+          - if:
+              condition:
+                switch.is_off: swi_child_lock
+              then:
+                - switch.toggle: swi_display
+                - script.execute: play_beep
+      - min_length: 5000ms
+        max_length: 10000ms
+        then:
+          - if:
+              condition:
+                switch.is_on: swi_child_lock
+              then:
+                - switch.turn_off: swi_child_lock
+                - script.execute: play_beep
 
   - platform: template
     id: btn_sleep
@@ -502,7 +538,7 @@ script:
         if (timer_min_left < 120) {
           new_val = ((timer_min_left / 30) + 1) * 30;
         } else {
-          new_val = ((timer_min_left - 180) / 60 + 1) * 60 + 180;
+          new_val = (timer_min_left / 60 + 1) * 60;
         }
         if (new_val > 720) new_val = 0;
         auto call = id(timer_min).make_call();
