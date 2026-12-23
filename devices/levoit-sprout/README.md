@@ -42,7 +42,8 @@ steps that are particular to the Sprout.
 | Display | switch | Toggle LED display |
 | Child Lock | switch | |
 | PM2.5 | sensor | µg/m³ |
-| AQI | sensor | As reported by MCU |
+| AQI | sensor | Calculated by ESPHome from PM2.5 and PM10 |
+| Air Quality Level | sensor | 1 to 4, as reported by MCU |
 | Current CADR | sensor | m³/h, updated every 5s |
 | Filter Life Left | sensor | % remaining |
 | Filter Low | binary_sensor | On when < 5% |

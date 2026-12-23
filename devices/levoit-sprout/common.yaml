@@ -107,6 +107,10 @@ sensor:
         - lambda: id(levoitsprout).send_aqi_to_mcu(static_cast<uint16_t>(x));
   - platform: levoit
     levoit: levoitsprout
+    name: "Air Quality Level"
+    type: aqi
+  - platform: levoit
+    levoit: levoitsprout
     name: "Fan RPM"
     type: fan_rpm
   - platform: levoit
