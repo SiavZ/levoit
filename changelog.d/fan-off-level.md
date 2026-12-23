@@ -1,2 +1,2 @@
 [levoit][fix] Turn on at a set speed
-"on" at a speed sends the speed on the units that report no level while off: their level `FF` read as the top speed, so only power was sent. Captured on the Core 600S, Sprout ([`uart_dumps`](./devices/levoit-sprout/uart/uart_dumps)) and Vital 200S, documented for the Core 400S; not tested on hardware
+"on" at a speed sends the speed on units whose off report has no fan level (`FF` or 0); only power was sent. Captured: Core 200S, Core 600S, Sprout, Vital 200S, Superior 6000S ([`power.txt`](./devices/levoit-superior-6000s/uart/power.txt)); documented: Core 400S, EverestAir, Eleva 300X; not tested on hardware

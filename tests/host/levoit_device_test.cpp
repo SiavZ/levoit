@@ -666,6 +666,30 @@ static void test_off_fan_level() {
                      "0B 02 00 00 0C 02 00 00 0D 02 00 00 0E 01 00 0F 01 00 10 02 A7 04 11 02 00 00 12 01 01 16 01 00 "
                      "24 04 00 64 AC 0D 25 06 00 01 AC 0D 00 1E 26 01 00 27 02 00 00", 0x11), 2000);
   CHECK(sprout.host.fan_power == 0 && sprout.host.fan_speed == 2);
+
+  // Level 0 while off is no level either: Superior 6000S
+  // (devices/levoit-superior-6000s/uart/power.txt, tag 0C), on at 1, off, on
+  Rig superior("SUPERIOR6000S");
+  const Bytes superior_on = hex("A5 22 EC 5D 00 06 02 30 55 00 00 01 01 01 03 09 00 01 02 01 01 03 01 00 04 01 00 05 02 01 01 06 01 01 "
+                                "07 01 01 08 01 2D 09 01 3A 0A 01 11 0B 01 01 0C 01 01 11 01 00 13 01 01 14 05 20 1C 00 02 01 15 01 01 "
+                                "16 01 78 17 01 62 18 01 00 1E 02 AC 00 1F 01 00 20 01 00 21 01 01 27 04 00 00 00 00 2C 01 3A");
+  superior.feed(superior_on, 1000);
+  CHECK(superior.host.fan_power == 1 && superior.host.fan_speed == 1 && !superior.device.fan_off_level_unknown());
+  superior.feed(hex("A5 22 EF 5D 00 0B 02 30 55 00 00 01 01 01 03 09 00 01 02 01 00 03 01 00 04 01 00 05 02 01 00 06 01 01 "
+                    "07 01 00 08 01 2D 09 01 38 0A 01 11 0B 01 01 0C 01 00 11 01 00 13 01 01 14 05 20 1C 00 02 01 15 01 01 "
+                    "16 01 78 17 01 62 18 01 00 1E 02 AC 00 1F 01 00 20 01 00 21 01 01 27 04 00 00 00 00 2C 01 38"), 2000);
+  CHECK(superior.host.fan_power == 0 && superior.host.fan_speed == 0);
+  CHECK(superior.device.fan_off_level_unknown());
+  superior.feed(superior_on, 3000);
+  CHECK(!superior.device.fan_off_level_unknown());
+
+  // Core 200S (devices/levoit-core200s/uart/startup.txt): off with level 0 at
+  // 10.625, off with level 1 at 12.718. An off report with a level is known.
+  Rig core200("CORE200S");
+  core200.feed(hex("A5 22 00 10 00 16 01 60 40 00 0B 00 02 00 00 00 64 00 00 00 00 00"), 1000);
+  CHECK(core200.host.fan_power == 0 && core200.device.fan_off_level_unknown());
+  core200.feed(hex("A5 22 00 10 00 14 01 60 40 00 0B 00 02 00 00 01 64 01 00 00 00 00"), 2000);
+  CHECK(core200.host.fan_power == 0 && core200.host.fan_speed == 1 && !core200.device.fan_off_level_unknown());
 }
 
 // Off keeps the brightness and colour, as the app sends it

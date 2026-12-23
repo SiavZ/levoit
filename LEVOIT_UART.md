@@ -162,7 +162,7 @@ The payload starts at frame byte **[10]** (offset 0 in the payload arrays below)
 
 | Offset | Frame byte | Field | Values |
 |--------|------------|-------|--------|
-| 5 | B.15 | Fan speed | `0x01`–`0x03` |
+| 5 | B.15 | Fan speed | `0x01`–`0x03`; `0x00` in an off report right after the start ([startup](./devices/levoit-core200s/uart/startup.txt), 10.625) |
 | 6 | B.16 | Display | `0x00`=off, non-zero=on |
 | 10 | B.20 | Child lock | `0x00`=off, `0x01`=on |
 | 11 | B.21 | Nightlight | `0x00`=off, `0x32`=mid, `0x64`=full |
@@ -256,7 +256,7 @@ Each block is `[tag:1] [len:1] [value:len]`.
 | `0x01` | 3 | MCU version | bytes: patch, minor, major | `mcu_version` |
 | `0x02` | 1 | Power | `0x00`=off, `0x01`=on | fan power |
 | `0x03` | 1 | Fan mode | `0x00`=Manual, `0x01`=Sleep, `0x02`=Auto, `0x05`=Pet | fan preset |
-| `0x04` | 1 | Fan level | `0x00`=min … `0x04`=max, `0xFF` while off (Vital 200S, Sprout) | fan speed %; `0xFF` keeps the last one |
+| `0x04` | 1 | Fan level | `0x00`=min … `0x04`=max, `0xFF` while off (captured: Vital 200S, Sprout; by their protocol notes: EverestAir, Eleva 300X) | fan speed %; `0xFF` keeps the last one |
 | `0x05` | 1 | Fan speed (alt) | alternative speed representation | — |
 | `0x06` | 1 | Display illuminated | `0x00`=off, `0x01`=on | `display` switch |
 | `0x07` | 1 | Display state | display on/off state | — |

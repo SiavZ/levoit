@@ -214,10 +214,12 @@ namespace levoit
             // taken as "no change".
             if (speed == 0xFF)
                 speed = -1;
-            if (speed != -1)
-                this->fan_off_level_unknown_ = false;
-            else if (power == 0)
+            // Level 0 in an off report is no level either (captured: Superior
+            // 6000S, and the Core 200S right after its start).
+            if (power == 0 && speed <= 0)
                 this->fan_off_level_unknown_ = true;
+            else if (speed != -1)
+                this->fan_off_level_unknown_ = false;
             if (speed != -1)
                 this->fan_sleep_speed_ = (speed == 0);
             // Every report goes to the fan entity, as before: it merges the
