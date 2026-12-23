@@ -2431,11 +2431,14 @@ static void test_vitalpetpro_status() {
   CHECK(rig.host.sensors[SensorType::SELF_CLEAN_REMAINING] == 720);
   CHECK(rig.host.sensors[SensorType::SELF_CLEAN_DURATION] == 720);
   CHECK(rig.host.binaries[BinarySensorType::SELF_CLEAN_PAUSED] == false);
+  // 33 = 665: the run paused in session2, kept through this new run
+  CHECK(rig.host.sensors[SensorType::SELF_CLEAN_PAUSED_AFTER] == 665);
   // session16 6.680: paused from the app, 615 s left, back to Auto balanced;
   // 7.059: the run cleared
   rig.feed(petpro_frame("session16", "6.680"), 10000);
   CHECK(rig.host.binaries[BinarySensorType::SELF_CLEAN_PAUSED] == true);
   CHECK(rig.host.fan_mode == 2 && rig.host.selects[SelectType::AUTO_MODE] == 1);
+  CHECK(rig.host.sensors[SensorType::SELF_CLEAN_PAUSED_AFTER] == 105);  // 720 - 615
   rig.feed(petpro_frame("session16", "7.059"), 10100);
   CHECK(rig.host.switches[SwitchType::SELF_CLEAN] == false);
   CHECK(rig.host.sensors[SensorType::SELF_CLEAN_REMAINING] == 0);
@@ -2447,6 +2450,13 @@ static void test_vitalpetpro_status() {
   Rig vital("VITAL200S");
   vital.feed(petpro_frame("session22", "17.499"), 10200);
   CHECK(vital.host.sensors.count(SensorType::SELF_CLEAN_DURATION) == 0);
+  CHECK(vital.host.sensors.count(SensorType::SELF_CLEAN_PAUSED_AFTER) == 0);
+  // session14 718.968: a run that completes clears it
+  Rig done("VITALPETPRO");
+  done.feed(petpro_frame("session14", "9.094"), 1000);
+  CHECK(done.host.sensors[SensorType::SELF_CLEAN_PAUSED_AFTER] == 665);
+  done.feed(petpro_frame("session14", "718.968"), 2000);
+  CHECK(done.host.sensors[SensorType::SELF_CLEAN_PAUSED_AFTER] == 0);
 
   // session24 65.865 / 68.208: the power key held, then let go; each ACKed
   // as the stock ESP did (65.868)

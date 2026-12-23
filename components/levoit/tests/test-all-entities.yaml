@@ -181,6 +181,10 @@ sensor:
     type: self_clean_duration
   - platform: levoit
     levoit: dev
+    name: "self_clean_paused_after"
+    type: self_clean_paused_after
+  - platform: levoit
+    levoit: dev
     name: "aqi_index"
     type: aqi_index
   - platform: levoit

@@ -41,3 +41,8 @@ sensor:
     levoit: purifier
     name: Self Clean Duration
     type: self_clean_duration
+  # Of the last paused clean: how long it had run. 0 again once a clean completes
+  - platform: levoit
+    levoit: purifier
+    name: Self Clean Paused After
+    type: self_clean_paused_after

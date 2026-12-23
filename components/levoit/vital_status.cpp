@@ -552,6 +552,12 @@ namespace levoit
           if (self != nullptr && model == ModelType::VITALPETPRO)
             self->publish_sensor(SensorType::SELF_CLEAN_DURATION, (unsigned)t.value_u32);
           break;
+        case 0x33:
+          // Seconds the last paused run had run; kept until a run completes (session16, session14)
+          ESP_LOGV(TAG_VITAL, "SelfCleanPausedAfter=%u", (unsigned)t.value_u32);
+          if (self != nullptr && model == ModelType::VITALPETPRO)
+            self->publish_sensor(SensorType::SELF_CLEAN_PAUSED_AFTER, (unsigned)t.value_u32);
+          break;
         case 0x31:
           ESP_LOGV(TAG_VITAL, "TvocLevel=%u", (unsigned)t.value_u32);
           if (self != nullptr && model == ModelType::VITALPETPRO)
