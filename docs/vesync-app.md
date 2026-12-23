@@ -140,7 +140,7 @@ for them. A name is given only if the app or this project shows it.
 | Type | Model numbers |
 |---|---|
 | Humidifiers | Classic 200S, LUH-D301S (Dual 200S), LUH-A603S, LUH-O601S, LUH-M101S, LUH-M102S, LUH-N411S, LUH-N451S, LUH-N611S, LUH-N651S, LEH-S451S, LEH-E601S, LEH-B381S, LAP-SNOW-BALL01S, AirHumidifier455, AirHumidifier550, AirHumidifier850 |
-| Air purifiers | LAP-C312S, LAP-C342S, LAP-C511S, LAP-C512S, LAP-C541S, LAP-C542S, LAP-P201S, LV-RH131S, LV-H133S |
+| Air purifiers | LAP-C312S, LAP-C342S, LAP-C511S, LAP-C512S, LAP-C541S, LAP-C542S, LAP-P201S, LV-RH131S (the app puts it in one group with the LV131S; it is not known if the LV131S configuration fits), LV-H133S |
 | Fans | LTF-F361S, LTF-F362S, LTF-F422S, LTF-F461S, LPF-R382S, LPF-R432S |
 | Dehumidifier | LDH-H321S |
 | HVAC filters | LHF-R021, LHF-R031, LHF-R041, LHF-R081 |
