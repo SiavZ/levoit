@@ -33,7 +33,7 @@ that model.
 | Model | App feature | Record this |
 |---|---|---|
 | 200S, 300S, 400S | Pollen mode | `setPurifierMode {mode: pollen}`. Japanese version only |
-| 200S | Screen always on | `setDisplayMode {display_forever}`, on and off |
+| 200S | Display Options: the display when the purifier is turned on | `setDisplayMode {display_forever}`: Previous Settings (`true`) and Turn On Every Time (`false`); then turn the purifier off and on with the display off. Not on the Japanese and C202S-WUSR versions |
 | 200S, 400S, 600S | Plasma (ionizer) | `setPlasma {plasma_state}`, on and off. Units with a plasma button only. The Core 300S has it |
 | 300S | Room size of more than 50 m² | `setAutoPreference`, efficient, with the largest size. The app goes to 98 to 110 m², by version |
 | 400S | Room size | The same, with the smallest and the largest size (56 to 180 m², by version). No capture shows the [factor](../LEVOIT_UART.md#room-size-encoding) of this model |
