@@ -473,7 +473,7 @@ namespace levoit
                     lv600s_->set_warm_level(static_cast<uint8_t>(std::lround(value)));
                 else if (type == NumberType::HUMIDITY_TARGET && value >= 40 && value <= 80)
                     lv600s_->set_target_humidity(static_cast<uint8_t>(std::lround(value)));
-                else if (type == NumberType::TIMER && value >= 0 && value <= 720)
+                else if (type == NumberType::TIMER && value >= 0 && value <= 1439)
                     lv600s_->set_timer_seconds(static_cast<uint32_t>(std::lround(value)) * 60);
                 return;
             }
@@ -505,6 +505,18 @@ namespace levoit
                     platform_->save_u32(PREF_AUTO_CLEAN_AFTER, autoclean_after_);
                 }
                 this->petpro_auto_clean_publish_();
+                return;
+            }
+            // Hours on this model. Without a max_value in the YAML the number takes
+            // minutes, more hours than the countdown holds
+            const bool over_a_day =
+                type == NumberType::TIMER && this->model_ == ModelType::SUPERIOR6000S && !(value < 24.0f);
+            if (over_a_day)
+            {
+                ESP_LOGW(TAG, "The timer of this model is in hours, less than 24");
+                float last = NAN;
+                this->state_.get_number(type, last);
+                host_->number_changed(type, last);
                 return;
             }
             // Requested value first: the builders below read it back.

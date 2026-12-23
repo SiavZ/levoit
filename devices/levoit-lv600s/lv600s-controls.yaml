@@ -131,7 +131,7 @@ number:
     unit_of_measurement: min
     mode: slider
     min_value: 0
-    max_value: 720
+    max_value: 1439
     step: 1
     update_interval: 1s
     lambda: |-

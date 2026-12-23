@@ -174,7 +174,7 @@ class Protocol {
                (code == uint16_t(Command::TIMER_REPORT) && send && n == 8)) {
       const uint32_t seconds = n == 2 ? uint32_t(p[0]) | (uint32_t(p[1]) << 8) : le32(p);
       const auto total = n == 8 ? std::optional{le32(p + 4)} : std::nullopt;
-      if (seconds > 43200 || (total && (*total > 43200 || seconds > *total))) return;
+      if (seconds > 86340 || (total && (*total > 86340 || seconds > *total))) return;
       if (!status.fresh(now)) return;
       const bool confirms_write = timer_matches_(seconds, total, now);
       const bool total_changed = total && total != timer_total_;
@@ -241,7 +241,7 @@ class Protocol {
       case Command::MANUAL: return p.size() == 3 && p[0] <= 1 && p[1] <= 1 && p[2] >= 1 && p[2] <= 9;
       case Command::HUMIDITY: return p.size() == 4 && p[0] >= 40 && p[0] <= 80;
       case Command::SLEEP: return p.size() == 6 && p[0] >= 40 && p[0] <= 80;
-      case Command::TIMER: return p.size() == 4 && le32(p.data()) <= 43200;
+      case Command::TIMER: return p.size() == 4 && le32(p.data()) <= 86340;
       default: return false;
     }
   }
