@@ -23,8 +23,15 @@ namespace levoit
         self->publish_binary_sensor(BinarySensorType::MCU_FAULT, fault != 0);
         self->publish_binary_sensor(BinarySensorType::HUMIDIFYING, status.humidifying());
         self->publish_binary_sensor(BinarySensorType::HEATING_ENABLED, valid_warm && status.heating_enabled());
+        // Stock service codes, PROTOCOL.md "Fault diagnostics"
+        static constexpr const char *faults[]{
+            "No reported MCU fault", "E1: Dry-run protection (11601000)", "E2: PTC heater (11602000)",
+            "E3: Overtemperature (11603000)", "E4: Water fault (11604000)", "MCU code 5 (11014000)",
+            "E6: Communication fault (11607000)"};
         self->publish_text_sensor(TextSensorType::ERROR_MESSAGE,
-                                  fault ? "MCU fault " + std::to_string(fault) : "No reported MCU fault");
+                                  fault < sizeof(faults) / sizeof(faults[0])
+                                      ? std::string(faults[fault])
+                                      : "Unknown MCU fault (raw " + std::to_string(fault) + ")");
         self->publish_sensor(SensorType::HUMIDITY, payload[9]);
         self->publish_sensor(SensorType::TEMPERATURE, payload[10]);
         self->publish_sensor(SensorType::MIST_LEVEL, status.power() ? (mist >= 1 && mist <= 9 ? float(mist) : NAN) : 0.0f);
