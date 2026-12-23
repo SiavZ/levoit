@@ -227,6 +227,7 @@ The layout is the same as Core 300S, with these differences:
 | Offset | Frame byte | Field | Values |
 |--------|------------|-------|--------|
 | 5 | B.15 | Fan speed | `0x00`=sleep, `0x01`–`0x04`=speeds, `0xFF`=off |
+| 6 | B.16 | Selected manual speed | `0x01`–`0x04`, `0x00` ([sheet](./devices/Levoit%20Uart%20Communication.xlsx), "Response mapping Core Versions" row 8). Not used: no capture shows it while off, or the speed after a power on command alone |
 | **7** | **B.17** | Display | `0x00`=off, non-zero=on *(offset differs from 300S)* |
 
 ### Core 600S — CMD `01 40 41`
@@ -257,7 +258,7 @@ Each block is `[tag:1] [len:1] [value:len]`.
 | `0x02` | 1 | Power | `0x00`=off, `0x01`=on | fan power |
 | `0x03` | 1 | Fan mode | `0x00`=Manual, `0x01`=Sleep, `0x02`=Auto, `0x05`=Pet | fan preset |
 | `0x04` | 1 | Fan level | `0x00`=min … `0x04`=max, `0xFF` while off (captured: Vital 200S, Sprout, Eleva 300X; by its protocol notes: EverestAir) | fan speed %; `0xFF` keeps the last one |
-| `0x05` | 1 | Fan speed (alt) | alternative speed representation | — |
+| `0x05` | 1 | Selected manual speed | `0x01`–`0x04`, kept in Auto and while off (captured: Vital 200S, Sprout). Not used, except on the [Vital Pet Pro](#vital-pet-pro): no capture shows that a power on command alone starts the fan at this speed | — |
 | `0x06` | 1 | Display illuminated | `0x00`=off, `0x01`=on | `display` switch |
 | `0x07` | 1 | Display state | display on/off state | — |
 | `0x08` | 1 | Unknown | — | — |

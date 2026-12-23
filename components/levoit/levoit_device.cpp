@@ -215,10 +215,11 @@ namespace levoit
             if (speed == 0xFF)
                 speed = -1;
             // Level 0 in an off report is no level either (captured: Superior
-            // 6000S, and the Core 200S right after its start).
+            // 6000S, and the Core 200S right after its start). An on report ends
+            // it, also one without a level: the unit no longer has to come back on.
             if (power == 0 && speed <= 0)
                 this->fan_off_level_unknown_ = true;
-            else if (speed != -1)
+            else if (power == 1 || speed != -1)
                 this->fan_off_level_unknown_ = false;
             if (speed != -1)
                 this->fan_sleep_speed_ = (speed == 0);

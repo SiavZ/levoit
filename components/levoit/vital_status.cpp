@@ -29,6 +29,7 @@ namespace levoit
           {
             self->stop_timer();
             self->publish_number(NumberType::TIMER, 0);
+            self->publish_text_sensor(TextSensorType::TIMER_DURATION_INITIAL, format_duration_minutes(0));
             self->publish_sensor(SensorType::TIMER_CURRENT, 0);
             self->publish_text_sensor(TextSensorType::TIMER_DURATION_CURRENT, format_duration_minutes(0));
           }
@@ -119,6 +120,7 @@ namespace levoit
       uint32_t speed = 0; // choose FanLevel or FanSpeed, see notes below
 
       // Sprout LED ring state — collected across tag24/tag25/tag26, applied after loop
+      bool sprout_nightlight_known = false;
       bool sprout_nightlight_on = false;
       bool sprout_breathing_on = false;
       uint16_t sprout_nightlight_ct = 0;   // Kelvin
@@ -465,6 +467,7 @@ namespace levoit
             sprout_nightlight_on  = (t.value_ptr[0] != 0);
             sprout_nightlight_bri = t.value_ptr[1];  // 0–100 pct
             sprout_nightlight_ct  = (uint16_t)t.value_ptr[2] | ((uint16_t)t.value_ptr[3] << 8);  // Kelvin
+            sprout_nightlight_known = true;
             ESP_LOGV(TAG_VITAL, "Sprout Nightlight: on=%u bri_pct=%u ct_k=%u",
                      sprout_nightlight_on, sprout_nightlight_bri, sprout_nightlight_ct);
           }
@@ -590,8 +593,9 @@ namespace levoit
           break;
         }
       }
-      // Sprout: apply LED ring state from combined tag24/tag25/tag26 readings
-      if (self != nullptr && model == ModelType::SPROUT)
+      // Sprout: apply LED ring state from combined tag24/tag25/tag26 readings.
+      // A status without them says nothing about the light
+      if (self != nullptr && model == ModelType::SPROUT && (sprout_nightlight_known || sprout_breathing_params_known))
       {
         bool led_on = sprout_nightlight_on || sprout_breathing_on;
         self->publish_switch(SwitchType::LED_RING, led_on);

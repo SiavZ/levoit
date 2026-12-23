@@ -612,6 +612,11 @@ static void test_filter_reset() {
 // devices/Levoit Uart Communication.xlsx, sheet "Vital 200s", rows 80 and 77.
 // The Core 400S has no capture: LEVOIT_UART.md gives FF at offset 5 as off.
 static void test_off_fan_level() {
+  // Before the first status no level is known on any model
+  for (const char *model : {"CORE200S", "CORE300S", "CORE400S", "CORE600S", "VITAL100S", "VITAL200S", "VITALPETPRO", "EVERESTAIR",
+                            "SPROUT", "ELEVA300X", "SUPERIOR6000S", "OASISMIST450S", "CLASSIC300S"})
+    CHECK(Rig(model).device.fan_off_level_unknown());
+
   Rig core("CORE600S");
   core.feed(hex("A5 22 0A 1C 00 0A 01 40 41 00 01 00 02 01 00 01 01 00 64 01 00 04 D4 00 00 02 2E 10 00 00 01 01 00 01"), 1000);
   CHECK(core.host.fan_power == 1 && core.host.fan_speed == 1);
@@ -690,6 +695,14 @@ static void test_off_fan_level() {
   CHECK(core200.host.fan_power == 0 && core200.device.fan_off_level_unknown());
   core200.feed(hex("A5 22 00 10 00 14 01 60 40 00 0B 00 02 00 00 01 64 01 00 00 00 00"), 2000);
   CHECK(core200.host.fan_power == 0 && core200.host.fan_speed == 1 && !core200.device.fan_off_level_unknown());
+
+  // An on report without a level ends it too: Classic 300S in Auto, off then on
+  // (devices/levoit-classic-300s/uart/session3.txt, 29.190 and 60.565)
+  Rig classic("CLASSIC300S");
+  classic.feed(hex("A5 02 12 14 00 79 01 85 40 00 19 00 01 00 00 01 00 64 00 2D 30 17 00 00 00 00"), 1000);
+  CHECK(classic.host.fan_power == 0 && classic.device.fan_off_level_unknown());
+  classic.feed(hex("A5 02 13 14 00 77 01 85 40 00 19 00 01 01 00 01 00 64 00 2D 30 17 00 00 00 00"), 2000);
+  CHECK(classic.host.fan_power == 1 && classic.host.fan_speed == -1 && !classic.device.fan_off_level_unknown());
 }
 
 // Off keeps the brightness and colour, as the app sends it
@@ -708,6 +721,16 @@ static void test_sprout_light_off() {
     rig.device.on_number_command(NumberType::LED_SPEED, 3);
     rig.device.on_select_command(SelectType::LIGHT_MODE, 1);
     rig.device.on_switch_command(SwitchType::LED_RING, false);
+    CHECK(rig.platform.tx.empty());
+    // Made-up frame, no capture has one: a status without light tags says nothing about the light
+    Bytes no_light = hex("A5 22 0F 00 00 00 02 00 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 00 04 01 02 05 01 02");
+    no_light[3] = no_light.size() - 6;
+    levoit_finalize_message(no_light, 0x0F);
+    rig.feed(no_light, 900);
+    CHECK(rig.host.fan_power == 1 && rig.host.fan_speed == 2);
+    CHECK(rig.host.light_brightness == -1 && rig.host.switches.count(SwitchType::LED_RING) == 0);
+    rig.platform.tx.clear();  // its ACK
+    rig.device.sendCommand(CommandType::setSproutLedOff);
     CHECK(rig.platform.tx.empty());
     rig.feed(status, 1000);
     rig.device.sendCommand(CommandType::setSproutLedOff);
@@ -2868,6 +2891,37 @@ static void test_timer_day() {
   CHECK(sent && Bytes(sent->begin() + 10, sent->end()) == hex("44 51 01 00"));
 }
 
+// The "Timer Duration" text goes back to "Off" with the timer number.
+static void test_vital_timer_end() {
+  // Eleva 300X (devices/levoit-eleva-300x/uart/saleae/timer.sal, 56.146 and
+  // 59.200): 1 h set, then cancelled; this MCU answers with both values 0
+  Rig eleva("ELEVA300X");
+  eleva.feed(hex("A5 12 9B 13 00 E9 02 1A 50 00 01 04 10 0E 00 00 02 04 0A 0E 00 00 03 01 00"), 1000);
+  CHECK(eleva.host.numbers[NumberType::TIMER] == 60);
+  CHECK(eleva.host.texts[TextSensorType::TIMER_DURATION_INITIAL] == "1h 0 min");
+  eleva.feed(hex("A5 12 A3 13 00 17 02 1A 50 00 01 04 00 00 00 00 02 04 00 00 00 00 03 01 00"), 2000);
+  CHECK(eleva.host.numbers[NumberType::TIMER] == 0);
+  CHECK(eleva.host.texts[TextSensorType::TIMER_DURATION_INITIAL] == "Off");
+
+  // The running reply is the one in devices/Levoit Uart Communication.xlsx, sheet
+  // "Commands and Responses", row 115 (60 s set, 30 s left), with 1 h and 58 min
+  // in place of its seconds. The empty reply is not in a capture.
+  for (const char *model : {"VITAL100S", "VITAL200S", "SPROUT", "EVERESTAIR"}) {
+    Rig rig(model);
+    Bytes running = hex("A5 12 10 10 00 00 02 1A 50 00 01 04 10 0E 00 00 02 04 98 0D 00 00");
+    levoit_finalize_message(running, 0x10);
+    rig.feed(running, 1000);
+    CHECK(rig.host.texts[TextSensorType::TIMER_DURATION_INITIAL] == "1h 0 min");
+    CHECK(rig.host.texts[TextSensorType::TIMER_DURATION_CURRENT] == "58 min");
+    Bytes ended = hex("A5 12 11 04 00 00 02 1A 50 00");
+    levoit_finalize_message(ended, 0x11);
+    rig.feed(ended, 2000);
+    CHECK(rig.host.numbers[NumberType::TIMER] == 0 && rig.host.sensors[SensorType::TIMER_CURRENT] == 0);
+    CHECK(rig.host.texts[TextSensorType::TIMER_DURATION_CURRENT] == "Off");
+    CHECK(rig.host.texts[TextSensorType::TIMER_DURATION_INITIAL] == "Off");
+  }
+}
+
 static void test_vitalpetpro_timer() {
   {
     // After a boot the timer reads idle, not unknown
@@ -2953,6 +3007,7 @@ int main() {
   test_vitalpetpro_status();
   test_vitalpetpro_commands();
   test_vitalpetpro_filter();
+  test_vital_timer_end();
   test_vitalpetpro_timer();
   test_vitalpetpro_auto_clean();
   if (failures == 0)

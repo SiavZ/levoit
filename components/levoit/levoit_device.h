@@ -470,7 +470,7 @@ class LevoitDevice {
   bool petpro_clean_running_{false};
   uint32_t last_autoclean_check_{0};
   bool fan_sleep_speed_{false};  // true when MCU reports FanLevel 0 (Sleep or Auto-low speed)
-  bool fan_off_level_unknown_{false};  // the last off report carried no fan level (FF, 0 or none)
+  bool fan_off_level_unknown_{true};  // no status yet, or the last off report carried no fan level (FF, 0 or none)
 
   uint16_t cadr = 235;
   uint8_t buffer_[512];
