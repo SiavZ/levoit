@@ -604,6 +604,36 @@ static void test_filter_reset() {
   }
 }
 
+// Off reports the fan level FF: no level, so the fan keeps the last one and
+// "on at 100 %" is not taken as "no change". Core 600S:
+// devices/levoit-core600s/uart/core600s_dump.txt, 23.641 then 17.669; Sprout:
+// devices/levoit-sprout/uart/uart_dumps, 7.071 then 5.075.
+static void test_off_fan_level() {
+  Rig core("CORE600S");
+  core.feed(hex("A5 22 0A 1C 00 0A 01 40 41 00 01 00 02 01 00 01 01 00 64 01 00 04 D4 00 00 02 2E 10 00 00 01 01 00 01"), 1000);
+  CHECK(core.host.fan_power == 1 && core.host.fan_speed == 1);
+  core.feed(hex("A5 22 09 1C 00 72 01 40 41 00 01 00 02 00 00 FF 01 00 00 01 00 04 D4 00 00 02 2E 10 00 00 01 01 00 01"), 2000);
+  CHECK(core.host.fan_power == 0 && core.host.fan_speed == 1);
+
+  auto status = [](const char *payload, uint8_t seq) {
+    Bytes f = hex("A5 22 00 00 00 00 02 00 55 00");
+    const Bytes p = hex(payload);
+    f.insert(f.end(), p.begin(), p.end());
+    f[3] = f.size() - 6;
+    levoit_finalize_message(f, seq);
+    return f;
+  };
+  Rig sprout("SPROUT");
+  sprout.feed(status("00 01 01 01 03 05 00 01 02 01 01 03 01 00 04 01 02 05 01 02 06 01 00 07 01 01 08 01 00 09 01 01 "
+                     "0B 02 0E 06 0C 02 BC 04 0D 02 D0 07 0E 01 00 0F 01 02 10 02 A7 04 11 02 00 00 12 01 01 16 01 00 "
+                     "24 04 00 64 AC 0D 25 06 00 01 AC 0D 00 1E 26 01 00 27 02 00 00", 0x10), 1000);
+  CHECK(sprout.host.fan_power == 1 && sprout.host.fan_speed == 2);
+  sprout.feed(status("00 01 01 01 03 05 00 01 02 01 00 03 01 00 04 01 FF 05 01 02 06 01 00 07 01 01 08 01 00 09 01 01 "
+                     "0B 02 00 00 0C 02 00 00 0D 02 00 00 0E 01 00 0F 01 00 10 02 A7 04 11 02 00 00 12 01 01 16 01 00 "
+                     "24 04 00 64 AC 0D 25 06 00 01 AC 0D 00 1E 26 01 00 27 02 00 00", 0x11), 2000);
+  CHECK(sprout.host.fan_power == 0 && sprout.host.fan_speed == 2);
+}
+
 // Off keeps the brightness and colour, as the app sends it
 // (devices/levoit-sprout/uart/uart_dumps, "light off/on", 1.471).
 static void test_sprout_light_off() {
@@ -2829,6 +2859,7 @@ int main() {
   test_wifi_led();
   test_filter_led();
   test_filter_reset();
+  test_off_fan_level();
   test_sprout_light_off();
   test_acks();
   test_version_guard();
