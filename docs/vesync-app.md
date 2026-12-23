@@ -44,10 +44,11 @@ that model.
 | Model | App feature | Record this |
 |---|---|---|
 | 100S, 200S | DIY speed, 1 to 10 | `setPurifierMode {workMode: diy}`, then `setLevel {diySpeedLevel}` with 1, 5 and 10. US versions only |
-| 100S, 200S, Pet Pro | Sensor calibration | `setSenorCalibrationStatus`, until the app says that it is complete. US versions only on the 100S and 200S |
+| 100S, 200S, Pet Pro | Sensor calibration | `setSenorCalibrationStatus`, until the app says that it is complete. The app shows the progress in percent on the 100S and 200S: look for a value that counts down. US versions only on the 100S and 200S |
 | 100S | Custom sleep: type (default or custom), cleaning before bed, white noise, during sleep, after wake-up | `setSleepPreference`, one change of each value. The Vital 200S has these settings. No capture shows that the 100S reports them |
 | 100S | Room size of more than 55 m² | `setAutoPreference`, efficient, with the largest size. The app goes to 103 m² on the US versions |
 | Pet Pro | Filter cover open | `filterOpenState`: open the cover |
+| Pet Pro | Motion Recognition: count of the day | Move in front of the unit while you record, and see if the count in the app goes up. Not known: if the MCU reports motion at all |
 
 ### EverestAir
 
@@ -64,6 +65,9 @@ that model.
 | Lamp switch and lamp type | `setLampSwitch {lampSwitch}`, then change the lamp type. Not certain which units show it |
 | Baby sleep | A schedule or timer with the Baby sleep action. The app has no switch for it |
 | Power-up sound | `setPowerSoundSwitch {powerSoundSwitch}`. European version |
+| Scene Mode | Start a scene and record until it ends. In a second run, pause it, continue it, change its time, purification, light and sound, and finish it; then accept the prompt to resume. US version. Not known: if the MCU gets a scene command, or only the usual fan, light and sound commands |
+| Light and sound course of a scene | Run a scene with the light on Dimming, one with Wake-up Light and one with diminishing sound, each to its end. US version |
+| Sleep & Wake, with snooze | Set a wake-up time a few minutes ahead and record until it runs, then start the sleep-aid by hand. With snooze on, tap the top button during the wake-up and wait 5 minutes. US version |
 
 The firmware plays up to six white noise sounds. The repository contains no sound
 files. Refer to [Audio Files](../devices/levoit-sprout/README.md#audio-files). No
@@ -89,9 +93,10 @@ capture is necessary.
 | Superior 6000S | Days until the wick filter change | `filterRemainDay`. The firmware has the percentage |
 | Superior 6000S | Drying paused | `dryingState` = 2 |
 | Superior 6000S | Power off or humidify after drying | `setDryingMode`, field `afterDryState`, each choice |
-| Superior 6000S | Power off during drying | `setSwitch {powerSwitch: 0}` while the drying runs. Not certain that the app stops the drying |
+| Superior 6000S | Power button during drying | Press the power button in the app while the drying runs. The app then sends `setDryingMode {dryingLevel: 0}`, not `setSwitch` |
+| Superior 6000S | "Highest setting" prompt | `maxLevelNotify`: record in Humidity mode while the app asks to turn on the highest setting |
 | Superior 6000S | Water pump cleaning | `setWaterPump`. Not certain |
-| OasisMist 450S | Sleep mode | `setHumidityMode`, mode `sleep`. LUH-A451S-WUS only |
+| OasisMist 450S | Sleep mode | `setHumidityMode`, mode `sleep`. Two US versions only (`LV450S_US`, `LV450S_6L_WUS`) |
 | Classic 300S | Colour night light | `setLightStatus` with `red`, `green` and `blue`. One European version only (`Classic300S_OFL_EU`) |
 
 On the Superior 6000S in Humidity mode with the Fan preference, a new mist level
@@ -105,7 +110,7 @@ These features are in the firmware, but only the `_dev` configs contain them now
 - Core 600S: room size of more than 147 m², and the time that stays at high speed for the room size.
 - Vital 200S: white noise in the custom sleep settings.
 - Superior 6000S: remaining drying time, timer steps of 15 minutes, and a timer of more than 12 hours.
-- Vital Pet Pro: Auto Clean, and the duration of the running self clean.
+- Vital Pet Pro: Auto Clean, the duration of the running self clean, and the time that a paused self clean had run.
 
 ## What Home Assistant does
 
