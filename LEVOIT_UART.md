@@ -272,13 +272,13 @@ Each block is `[tag:1] [len:1] [value:len]`.
 | `0x17` | 1 | Dark detected | ambient light sensor | — |
 | `0x18` | 1 | Sleep mode type | — | — |
 | `0x19` | 1 | Quick clean enabled | `0x00`/`0x01` | — |
-| `0x1A` | 1 | Quick clean minutes | duration | — |
-| `0x1B` | 1 | Quick clean fan level | `0x01`–`0x04` | — |
+| `0x1A` | 2 | Quick clean minutes | LE16 | — |
+| `0x1B` | 1 | Quick clean fan level | `0x00`–`0x04`, `0x00`=minimum | — |
 | `0x1C` | 1 | White noise enabled | `0x00`/`0x01` | — |
 | `0x1D` | 1 | White noise minutes | duration | — |
 | `0x1E` | 1 | White noise fan level | `0x01`–`0x04` | — |
-| `0x1F` | 1 | Sleep fan level | — | — |
-| `0x20` | 1 | Sleep mode minutes | — | — |
+| `0x1F` | 1 | Sleep fan level | `0x00`–`0x05`, `0x00`=minimum, `0x05`=auto. Level 0 is not in a capture: it rests on the note in the UART sheet and on the app | — |
+| `0x20` | 2 | Sleep mode minutes | LE16 | — |
 | `0x21` | 1 | Daytime enabled | `0x00`/`0x01` | — |
 | `0x22` | 1 | Daytime fan mode | — | — |
 | `0x23` | 1 | Daytime fan level | `0x01`–`0x04` | — |
