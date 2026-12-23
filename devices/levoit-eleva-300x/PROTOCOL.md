@@ -125,8 +125,6 @@ Commands (ESP → MCU, from the VeSync app, each ACKed by the MCU within ~40 ms)
 | Light detection on / off | `02 11 55` + `01 01 01` / `00` | `13` (`17` = dark detected) | `setLightDetectOn` / `Off` |
 | Mute on / off | `02 17 55` + `01 04 01 00 00 00` / `01 04 00 00 00 00` (4-byte value) | `2d` (1 muted) | **new** |
 
-Not captured yet: filter reset.
-
 ### Auto-mode configuration `5521`
 
 **The MCU** stores and runs the quiet period and the adaptive start. Auto mode itself also runs on the MCU. The MCU adjusts `04` from its own PM reading. The ESP reads the block approximately every second with CMD `5521` `0c 01 00`. The MCU answers in its ACK with the full block. To change settings, the ESP sends a CMD `5521` with only the changed keys. The MCU ACKs and also pushes the new block as a REPORT.

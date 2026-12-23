@@ -209,9 +209,9 @@ namespace levoit
         {
             this->fan_status_seen_ = true;
             // 0xFF is no level on any model. The units that send it do so while
-            // off (captured: Core 600S, Sprout, Vital 200S; LEVOIT_UART.md: Core
-            // 400S). Clamped, it read as the top speed, and "on at 100%" was
-            // taken as "no change".
+            // off (captured: Core 600S, Sprout, Vital 200S, Eleva 300X;
+            // LEVOIT_UART.md: Core 400S). Clamped, it read as the top speed, and
+            // "on at 100%" was taken as "no change".
             if (speed == 0xFF)
                 speed = -1;
             // Level 0 in an off report is no level either (captured: Superior
