@@ -36,6 +36,7 @@ TYPE_MAP = {
     "mist_level": SensorType.MIST_LEVEL,
     "filter_life_mcu": SensorType.FILTER_LIFE_MCU,
     "fan_output": SensorType.FAN_OUTPUT,
+    "dry_remaining": SensorType.DRY_REMAINING,
     # Eleva 300X only below
     "aqi_index": SensorType.AQI_INDEX,
     "ambient_light": SensorType.AMBIENT_LIGHT,
@@ -123,6 +124,10 @@ TYPE_PROPS = {
         CONF_ICON: "mdi:fan",
         CONF_ACCURACY_DECIMALS: 0,
         CONF_STATE_CLASS: validate_state_class("measurement"),
+    },
+    "dry_remaining": {
+        CONF_DEVICE_CLASS: "duration",
+        CONF_UNIT_OF_MEASUREMENT: "s",
     },
     "fan_rpm": {
         CONF_ICON: "mdi:fan",

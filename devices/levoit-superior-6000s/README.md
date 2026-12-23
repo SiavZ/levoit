@@ -60,6 +60,7 @@ component logs these tags but does not decode them yet.
 | `sensor` | `filter_life_mcu` | filter (wick) life as the MCU reports it; `filter_low` is on below 5 % |
 | `sensor` | `timer_current` | hours remaining |
 | `sensor` | `fan_output` | the fan level the MCU runs now, 0 when the unit idles. The `fan` entity shows the selected speed, 1–9 |
+| `sensor` | `dry_remaining` | seconds left of the running drying cycle, 0 when none runs. In [`dry-remaining.yaml`](./dry-remaining.yaml) until a release has it. Not tested on hardware |
 | `select` | `auto_profile` | 50% / 55%: the target of the Auto mode |
 | `select` | `humidity_subtype` | Smart / Fan, in Humidity mode |
 | `select` | `dry_level` | Low / High — refer to the note below |

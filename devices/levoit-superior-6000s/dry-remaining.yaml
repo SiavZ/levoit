@@ -1,0 +1,8 @@
+# Superior 6000S drying time left. The option is newer than the last release;
+# this moves to common.yaml after the release has it.
+sensor:
+  - platform: levoit
+    levoit: levoitsuperior6000
+    name: "Drying Time Left"
+    type: dry_remaining
+    icon: mdi:timer-sand

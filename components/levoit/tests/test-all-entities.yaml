@@ -177,6 +177,10 @@ sensor:
     type: fan_output
   - platform: levoit
     levoit: dev
+    name: "dry_remaining"
+    type: dry_remaining
+  - platform: levoit
+    levoit: dev
     name: "aqi_index"
     type: aqi_index
   - platform: levoit
