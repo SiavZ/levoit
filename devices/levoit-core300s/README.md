@@ -34,6 +34,7 @@ are particular to the Core 300S.
 | Auto Mode Room Size | number | 9–50 m² |
 | Display | switch | Toggle LED display |
 | Child Lock | switch | |
+| Plasma | switch | Only for units with a plasma button, disabled by default. In [`plasma.yaml`](./plasma.yaml) until a release has it. Not tested on hardware |
 | PM2.5 | sensor | µg/m³ |
 | AQI | sensor | As reported by MCU |
 | Current CADR | sensor | m³/h, updated every 5s |

@@ -394,6 +394,15 @@ namespace levoit
                 host_->switch_changed(type, last);
                 return;
             }
+            // Plasma is only known in the status 01 32 40, on one captured unit;
+            // without a report, nothing is sent and the switch goes back.
+            bool plasma = false;
+            if (type == SwitchType::PLASMA && !this->state_.get_switch(type, plasma))
+            {
+                ESP_LOGW(TAG, "This unit has not reported a plasma state");
+                host_->switch_changed(type, false);
+                return;
+            }
             // The bulk write needs all 12 preferences from the MCU; without them
             // nothing is sent and the switch goes back.
             if (type == SwitchType::WHITE_NOISE && this->has_white_noise_step() && !this->bulk_prefs_.valid())
@@ -484,6 +493,10 @@ namespace levoit
 
             case SwitchType::AUTO_OFF:
                 this->sendCommand(state ? setAutoOffOn : setAutoOffOff);
+                break;
+
+            case SwitchType::PLASMA:
+                this->sendCommand(state ? setPlasmaOn : setPlasmaOff);
                 break;
 
             default:

@@ -564,6 +564,7 @@ Pet mode and the app's Auto plus scenes are not on the MCU. Nothing reaches the 
 | Child Lock | switch | `child_lock` | Disable physical buttons on the device |
 | Light Detect | switch | `light_detect` | Auto-dim display when ambient light is low **Vital Series + Core 600S + EverestAir + Eleva 300X** |
 | Night Light | select | `nightlight` | Night light brightness: Off / Mid / Full **Core200S + Classic 300S** |
+| Plasma | switch | `plasma` | Plasma on/off (CMD `01 E8 A5`, status `01 32 40` offset 6). The off value is inferred, and the command has not been tested on hardware. Nothing is sent to a unit that does not report plasma **Core 300S with a plasma button** |
 
 #### Timer
 
