@@ -595,7 +595,8 @@ script:
     then:
       - lambda: |-
           auto ps = id(fan_lv131).get_preset_mode();
-          if (ps =="Auto"){
+          // Only while the fan runs: a stopped fan (off, or its timer ran out) stays off
+          if (ps =="Auto" && id(fan_lv131).state){
             ESP_LOGI("TS","from auto speed");
             auto aqi = id(aqi_pm10).state;
             //only if different!!!!!  
@@ -625,6 +626,9 @@ script:
             call.set_speed(2);
             call.perform();
           }   
+      # Auto: the air quality may have moved while the fan was off. Waits until fan_update_preset is through
+      - delay: 100ms
+      - script.execute: update_fan_auto_speed
   - id: fan_turn_off
     mode: restart
     then:
