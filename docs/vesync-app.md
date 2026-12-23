@@ -128,6 +128,8 @@ ESPHome has them:
 - **White noise timer on the Sprout:** a timer that sets the sound to Off.
 - **Outdoor temperature and air quality:** a weather or air quality integration.
 - **Wi-Fi signal:** the `wifi_signal` sensor of ESPHome.
+- **Wi-Fi name and MAC address:** the `wifi_info` text sensors of ESPHome.
+- **Time zone of the device:** the time zone of Home Assistant.
 - **Update of the Wi-Fi module:** an ESPHome update. It does not change the MCU
   firmware.
 

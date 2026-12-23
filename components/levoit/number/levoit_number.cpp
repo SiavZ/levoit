@@ -14,12 +14,12 @@ namespace esphome
     static const char *const TAG = "levoit.number";
 
     float LevoitNumber::normalize_room_size(float value) const {
-      if (parent_ && parent_->get_model() == ModelType::VITAL100S &&
-          this->traits.get_step() == 1.0f &&
-          (this->type_ == NumberType::EFFICIENCY_ROOM_SIZE ||
-           this->type_ == NumberType::AUTO_PROFILE_ROOM_SIZE_INPUT)) {
+      if (this->type_ != NumberType::EFFICIENCY_ROOM_SIZE &&
+          this->type_ != NumberType::AUTO_PROFILE_ROOM_SIZE_INPUT)
+        return value;
+      value = limit_room_size(value, this->traits.get_max_value());
+      if (parent_ && parent_->get_model() == ModelType::VITAL100S && this->traits.get_step() == 1.0f)
         return std::round(value);
-      }
       return value;
     }
 

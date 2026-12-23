@@ -23,6 +23,7 @@
 #include <string>
 #include <vector>
 
+#include "../../components/levoit/decoder_helpers.h"
 #include "../../components/levoit/levoit_device.h"
 #include "../../components/levoit/levoit_message.h"
 #include "../../components/levoit/superior_commands.h"
@@ -278,6 +279,13 @@ static void test_room_size() {
     if (!rig.platform.tx.empty())
       CHECK(Bytes(rig.platform.tx.front().begin() + 6, rig.platform.tx.front().end()) == want);
   }
+
+  // The app's largest sizes read back within the limits of the entities
+  CHECK(limit_room_size(decode_room_size_m2(ModelType::SPROUT, 1191), 58) == 58);
+  CHECK(limit_room_size(decode_room_size_m2(ModelType::VITAL100S, 792), 55) == 55);
+  CHECK(limit_room_size(decode_room_size_m2(ModelType::VITAL200S, 2340), 167) == 167);
+  CHECK(limit_room_size(57.5f, 58) == 57.5f);
+  CHECK(limit_room_size(296, 147) == 296);  // a limit the owner set lower: show the real value
 
   // The status answers in the same dumps: 67.423 and 71.403, then 3.180
   Rig core("CORE600S");

@@ -10,6 +10,8 @@ namespace esphome {
 namespace levoit_component {
 
 static const char *const TAG = "levoit.light";
+static constexpr float SPROUT_MIN_MIREDS = 1000000.0f / 3500.0f;
+static constexpr float SPROUT_MAX_MIREDS = 1000000.0f / 2000.0f;
 
 void LevoitSproutLight::setup_state(light::LightState *state) {
   state_ = state;
@@ -26,10 +28,10 @@ void LevoitSproutLight::setup_state(light::LightState *state) {
 light::LightTraits LevoitSproutLight::get_traits() {
   auto traits = light::LightTraits();
   // COLOR_TEMPERATURE mode gives HA both a brightness slider and a color temp slider.
-  // Range: 2000K (500 mireds, warm) to 3500K (286 mireds, cool)
+  // Range: 2000K (warm) to 3500K (cool)
   traits.set_supported_color_modes({light::ColorMode::COLOR_TEMPERATURE});
-  traits.set_min_mireds(286.0f);
-  traits.set_max_mireds(500.0f);
+  traits.set_min_mireds(SPROUT_MIN_MIREDS);
+  traits.set_max_mireds(SPROUT_MAX_MIREDS);
   return traits;
 }
 
@@ -54,13 +56,14 @@ void LevoitSproutLight::write_state(light::LightState *state) {
   if (bri_pct > 100) bri_pct = 100;
 
   // color temp: mireds → Kelvin, clamped to device range 2000–3500K
-  if (ct_mireds < 286.0f) ct_mireds = 286.0f;
-  if (ct_mireds > 500.0f) ct_mireds = 500.0f;
+  if (ct_mireds < SPROUT_MIN_MIREDS) ct_mireds = SPROUT_MIN_MIREDS;
+  if (ct_mireds > SPROUT_MAX_MIREDS) ct_mireds = SPROUT_MAX_MIREDS;
   uint16_t ct_k = static_cast<uint16_t>(1000000.0f / ct_mireds + 0.5f);
 
   if (!is_on) {
     ESP_LOGD(TAG, "LED off");
-    parent_->sendCommand(setSproutLedOff);
+    // With the values: the last step of a fade left a brightness of 0
+    parent_->sendSproutLightDirect(false, false, bri_pct, ct_k);
   } else if (breathing_active_) {
     ESP_LOGD(TAG, "LED breathing: bri_pct=%u ct_k=%u", bri_pct, ct_k);
     parent_->sendSproutLightDirect(true, true, bri_pct, ct_k);

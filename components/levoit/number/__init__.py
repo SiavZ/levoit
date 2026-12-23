@@ -56,6 +56,7 @@ TYPE_MAP = {
 
 # (min_value, max_value, step, extra_props)
 TYPE_RANGE = {
+    "humidity_target": (30.0, 80.0, 1.0, {}),
     "warm_level": (0.0, 3.0, 1.0, {CONF_ICON: "mdi:heat-wave"}),
     "efficiency_room_size": (9.0, 296.0, 1.0, {
         CONF_DEVICE_CLASS: "area",
@@ -151,6 +152,9 @@ TYPE_RANGE = {
         CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
     }),
 }
+# Two names for the same entity
+TYPE_RANGE["quick_clean_min"] = TYPE_RANGE["quick_clean_minutes"]
+TYPE_RANGE["sleep_mode_min"] = TYPE_RANGE["sleep_minutes"]
 
 CONFIG_SCHEMA = number.number_schema(LevoitNumber).extend(
     {

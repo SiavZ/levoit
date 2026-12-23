@@ -67,6 +67,12 @@ namespace levoit
       return static_cast<float>(raw) / room_size_factor(model);
     }
 
+    // The app's largest size is not a whole m²: 58.54 is the limit of 58
+    static inline float limit_room_size(float m2, float max)
+    {
+      return m2 > max && m2 < max + 1.0f ? max : m2;
+    }
+
     // Number entities send whole numbers, except these in hours: the Eleva quiet
     // window (21.5 = 21:30) and the Superior timer (1.75 = 1 h 45 min).
     static inline float number_command_value(ModelType model, NumberType type, float value)
