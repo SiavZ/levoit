@@ -95,10 +95,11 @@ void LevoitSproutLight::apply_from_mcu(bool on, float brightness, float color_te
   } else {
     call.set_state(true);
     call.set_brightness(brightness);
-    // CT and effect are write-only: syncing them back from MCU causes feedback loops.
+    // The effect, and the CT of the steady light, are write-only: syncing them back from MCU causes feedback loops.
   }
-  if (!synced_ && brightness > 0.0f && color_temp > 0.0f) {
-    // The first status also brings what the next "on" sends, as nothing was sent yet
+  if ((!synced_ || breathing) && brightness > 0.0f && color_temp > 0.0f) {
+    // The first status also brings what the next "on" sends, as nothing was sent yet.
+    // Breathing has its own CT, and a number may have started it: "off" sends both back
     call.set_brightness(brightness);
     call.set_color_temperature(1000000.0f / color_temp);
   }
