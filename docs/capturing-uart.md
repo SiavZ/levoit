@@ -38,6 +38,8 @@ The ESP32 and MCU communicate over UART at **115200 baud, 8N1**. Refer to [Levoi
    | `filter_reset` | Reset filter stats |
    | *(model-specific)* | Any unique features, for example lights, white noise, CO₂ sensor |
 
+   To help with a feature that the firmware does not have yet, refer to [What the VeSync app has](./vesync-app.md). It names the app action to record for each model.
+
    Label each file clearly (for example `core300s_2.0.11_speed_app.txt`).
 
    > **Example:** Refer to [`devices/levoit-sprout/uart/uart_dumps`](../devices/levoit-sprout/uart/uart_dumps) for a real Sprout dump. It covers boot, speed switching, light modes, and white noise. Each section has a label with the action that it shows.
