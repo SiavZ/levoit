@@ -65,7 +65,7 @@ Main reference: [protocol sheet](https://docs.google.com/spreadsheets/d/1vSKuPWY
 | `0x52` | ACK  | ESP→MCU | Core600S — replaces `0x12`, with trailing `0x01` ([dump](./devices/levoit-core600s/uart/core600s_dump.txt)). Sprout — one frame, before the `0x12` for a `02 08 55` event ([dump](./devices/levoit-sprout/uart/uart_dumps)) |
 | `0x52` | ACK  | ESP→MCU | Superior 6000S — the component answers a filter reset at the panel (`02 44 55`) with it |
 | `0x52` | Refusal | MCU→ESP | Classic 300S — a refused command, with a code ([notes](./devices/levoit-classic-300s/PROTOCOL.md)) |
-| `0x52` | Refusal | MCU→ESP | Superior 6000S — `A5 52 27 04 00 21 02 30 55 35` answers an ACK sent as `01 30 55` for a `02 30 55` status ([`dry_controls.txt`](./devices/levoit-superior-6000s/uart/dry_controls.txt), 64 times) |
+| `0x52` | Refusal | MCU→ESP | Superior 6000S — answers an ACK sent as `01 30 55` for a `02 30 55` status, for example `A5 52 27 04 00 21 02 30 55 35` ([`dry_controls.txt`](./devices/levoit-superior-6000s/uart/dry_controls.txt), 64 such frames) |
 
 ### `0x22` CMD Families
 

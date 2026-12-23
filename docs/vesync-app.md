@@ -21,7 +21,7 @@ that model.
 
 | App feature | Status |
 |---|---|
-| Timer in single minutes | The slider has steps of 30 minutes on most models. On the Superior 6000S, it has steps of 1 hour (15 minutes in the `_dev` configs). On the other models, the action `number.set_value` sets any minute. The timer button of the LV131S has steps of 30 minutes. No capture is necessary |
+| Timer in single minutes | The slider has steps of 30 minutes on most models. On the Superior 6000S, it has steps of 1 hour (15 minutes in the `_dev` configs). On the other models, the action `number.set_value` sets any minute. The timer button of the LV131S has steps of 30 minutes up to 2 hours, then steps of 1 hour. No capture is necessary |
 | Update of the MCU firmware (`updateFirmwareV2`, plugin `mcuFw`) | Record it if the app offers an update for the MCU. The VeSync server selects the models |
 | Filter reset | Reset the filter in the app. No capture shows this command on the Core 600S, EverestAir and Sprout: there, the button resets only the filter data on the ESP. The EverestAir also gets the new percentage for its panel |
 | Error codes (`errorCode`, `device_error_code`) | Record the UART while the app shows an error. This needs a unit with a real fault. The LV600S and the Classic 300S show the fault code. The Vital 100S and Vital 200S show a sensor error only. The EverestAir and Sprout have the same entity, but no capture of them contains this status byte. On the Core 300S, 400S and 600S the Error entity always shows `Ok`. The other models show nothing |
@@ -48,7 +48,6 @@ that model.
 | 100S | Custom sleep: type (default or custom), cleaning before bed, white noise, during sleep, after wake-up | `setSleepPreference`, one change of each value. The Vital 200S has these settings. No capture shows that the 100S reports them |
 | 100S | Room size of more than 55 m² | `setAutoPreference`, efficient, with the largest size. The app goes to 103 m² on the US versions |
 | Pet Pro | Filter cover open | `filterOpenState`: open the cover |
-| Pet Pro | Unit tipped over | `dumpedState`: tilt the unit |
 
 ### EverestAir
 
