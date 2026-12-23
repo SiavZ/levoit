@@ -36,6 +36,23 @@ changes. These three configs cover that.
 These tests do not cover the runtime behaviour of each model. That still needs
 hardware.
 
+## The fan entity test
+
+`test_fan_entity.py` checks what a turn-on sends. It builds the real fan entity
+for the ESPHome `host` platform (`fan-host.yaml`), plays the MCU with captured
+status frames and compares the power and level commands. It needs ESPHome and a
+C++ compiler, on Linux or macOS, and no device. From the repo root:
+
+```bash
+python components/levoit/tests/test_fan_entity.py
+```
+
+It uses the `esphome` on `PATH`, or the program named in `ESPHOME`. The build
+goes to a temporary folder; set `ESPHOME_DATA_DIR` to a folder of your own to
+keep it for the next run.
+[`.github/workflows/host-tests.yml`](../../../.github/workflows/host-tests.yml)
+runs it on the newest and the oldest supported ESPHome.
+
 ## Adding a type
 
 1. Add the type to the `TYPE_MAP` of the platform.

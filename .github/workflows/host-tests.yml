@@ -66,3 +66,42 @@ jobs:
             components/levoit/levoit_message.cpp \
             -o /tmp/levoit-device-test
           /tmp/levoit-device-test
+
+  # The ESPHome glue of the fan, which the g++ tests above cannot reach: the
+  # real entity on ESPHome's host platform against a fake MCU.
+  levoit-fan-entity:
+    name: levoit fan entity · esphome ${{ matrix.esphome }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The same two versions as compile-tests.yml
+        esphome: ['latest', '2026.6.0']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Cache PlatformIO
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            ~/.cache/pip
+          # Not the key of compile-tests.yml: this job has no ESP32 toolchain to save
+          key: pio-host-${{ runner.os }}-esphome-${{ matrix.esphome }}-${{ hashFiles('components/levoit/tests/fan-host.yaml') }}
+          restore-keys: pio-host-${{ runner.os }}-esphome-${{ matrix.esphome }}-
+
+      - name: Install ESPHome ${{ matrix.esphome }}
+        run: |
+          if [ "${{ matrix.esphome }}" = "latest" ]; then
+            pip install esphome
+          else
+            pip install "esphome==${{ matrix.esphome }}"
+          fi
+          esphome version
+
+      - name: Build and run
+        run: python components/levoit/tests/test_fan_entity.py
