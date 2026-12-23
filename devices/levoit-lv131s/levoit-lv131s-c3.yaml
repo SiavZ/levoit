@@ -154,7 +154,7 @@ switch:
     optimistic: true
     entity_category: CONFIG
     icon: "mdi:lock"
-  # The app's Display Option: the power key lights the display (on), or leaves it as it is (off)
+  # The app's Display Option: a turn-on lights the display (on), or leaves it as it is (off). See fan_turn_on
   - platform: template
     name: "Display on at power on"
     id: swi_display_power_on
@@ -219,7 +219,9 @@ number:
     id: timer_min
     name: "Timer (min)"
     icon: mdi:timer-outline
-    optimistic: true
+    # Whole minutes only: a fraction from the API would step past 0 and never end
+    set_action:
+      - lambda: id(timer_min).publish_state(std::ceil(x));
     min_value: 0
     max_value: 720
     initial_value: 0
@@ -361,20 +363,27 @@ binary_sensor:
         pullup: true
     internal: true
     id: reset
-    filters:
-      - lambda: return x && !id(swi_child_lock).state; // Child Lock holds this button too
+    # Child Lock holds this button too, checked when each action runs: the lock can come on during a hold
     on_press:
       then: 
         - delay: 5000ms
-        - script.execute: play_beep
+        - if:
+            condition:
+              switch.is_off: swi_child_lock
+            then:
+              - script.execute: play_beep
     on_click:
       min_length: 5000ms
       max_length: 10000ms
       then:
-        - script.execute: play_beep
-        - globals.set:
-            id: cfm_min_used
-            value: '0'
+        - if:
+            condition:
+              switch.is_off: swi_child_lock
+            then:
+              - script.execute: play_beep
+              - globals.set:
+                  id: cfm_min_used
+                  value: '0'
   - platform: template
     id: replace_filter
     name: Replace filter
@@ -393,11 +402,6 @@ binary_sensor:
       max_length: 2500ms   
       then:
         - fan.toggle: fan_lv131
-        - if:
-            condition:
-              switch.is_on: swi_display_power_on
-            then:
-              - switch.turn_on: swi_display
         - script.execute: play_beep
 
   - platform: template
@@ -520,10 +524,9 @@ interval:
             id(show_dots) = !id(show_dots);
           }
           // The countdown: 60 of these seconds after the timer was set, not the next tick of a free minute.
-          // ceil: the API also takes a fraction, which would step past 0 and never end
           if(id(fan_lv131).state && id(timer_min).state > 0 && ++id(timer_sec) >= 60){
               auto call = id(timer_min).make_call();
-              auto new_val = std::ceil(id(timer_min).state)-1;
+              auto new_val = id(timer_min).state-1;
               call.set_value(new_val);
               call.perform();
               if(new_val == 0){
@@ -619,6 +622,12 @@ script:
   - id: fan_turn_on
     mode: restart
     then:
+      # Every turn-on (panel key or Home Assistant) follows the display option
+      - if:
+          condition:
+            switch.is_on: swi_display_power_on
+          then:
+            - switch.turn_on: swi_display
       - lambda: |-
           auto ps = id(fan_lv131).get_preset_mode();
           if(id(fan_lv131).state && ps==""){
