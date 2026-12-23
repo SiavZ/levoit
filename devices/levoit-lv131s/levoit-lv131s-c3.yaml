@@ -76,6 +76,9 @@ uart:
         - lambda:  |-
             //UARTDebug::log_hex(direction, bytes, ':'); // show serial bytes
             //ESP_LOGI("tobi","BTN1 - power press");
+            // Child Lock: only the Display key gets through (hold it for 5 s to turn the lock off).
+            // Every other packet returns before the release check restarts, or it would keep Display "held"
+            if(id(swi_child_lock).state && !(bytes.size()==3 && bytes[0]==0x1A && bytes[1]==0x1B && bytes[2]==0x53)) return;
             if(bytes.size()==3){
               if(bytes[0]==0x1A){
                 if(bytes[1]==0x1B && bytes[2]==0x5A) id(btn_power).publish_state(true); 
@@ -124,6 +127,10 @@ globals:
     type: bool
     restore_value: no
     initial_value: 'false' 
+  - id: timer_sec
+    type: int
+    restore_value: no
+    initial_value: '0'
 switch:
   - platform: template
     name: "Display"
@@ -139,6 +146,22 @@ switch:
     optimistic: true
     entity_category: CONFIG
     icon: "mdi:volume-high"
+  # The app's Display Lock: the keys of the panel do nothing
+  - platform: template
+    name: "Child Lock"
+    id: swi_child_lock
+    restore_mode: RESTORE_DEFAULT_OFF
+    optimistic: true
+    entity_category: CONFIG
+    icon: "mdi:lock"
+  # The app's Display Option: a turn-on lights the display (on), or leaves it as it is (off). See fan_turn_on
+  - platform: template
+    name: "Display on at power on"
+    id: swi_display_power_on
+    restore_mode: RESTORE_DEFAULT_ON
+    optimistic: true
+    entity_category: CONFIG
+    icon: "mdi:lightbulb-on-outline"
 
 fan:
   - platform: template
@@ -151,13 +174,23 @@ fan:
       - Auto
       - Sleep    
     on_state:
+    # Off without a preset or a speed: speed 2 waits for the next turn-on, which may name another one
+    - lambda: |-
+        if (!x->state && (x->get_preset_mode().empty() || x->speed == 0)) x->speed = 2;
     - script.execute: update_fan_speed
     on_turn_on:
     - script.execute: fan_turn_on
     on_turn_off:
     - script.execute: fan_turn_off
     on_preset_set:
-    - script.execute: fan_update_preset
+    # The preset restored at the start is only remembered, it does not turn the fan on
+    - if:
+        condition:
+          lambda: return App.is_setup_complete();
+        then:
+        - script.execute: fan_update_preset
+        else:
+        - lambda: id(last_fan_mode) = x.str();
     on_speed_set:
     - script.execute: fan_update_speed
 
@@ -194,7 +227,11 @@ number:
     step: 1
   - platform: template
     id: timer_min
-    optimistic: true
+    name: "Timer (min)"
+    icon: mdi:timer-outline
+    # Whole minutes only: a fraction from the API would step past 0 and never end
+    set_action:
+      - lambda: id(timer_min).publish_state(std::ceil(x));
     min_value: 0
     max_value: 720
     initial_value: 0
@@ -203,6 +240,7 @@ number:
     on_value:
       then: 
         lambda: |-
+          id(timer_sec) = 0; // a new value starts a full minute
           int total_min = id(timer_min).state;
           if(total_min==0){
             id(timer_text).publish_state("Off");
@@ -211,7 +249,7 @@ number:
           if (total_min > 720) total_min = 720;  // clamp max if needed
           int hh = total_min / 60;
           int mm = total_min % 60;
-          static char buf[6];  // enough for "199:59" + null
+          static char buf[16];  // fits any int of minutes, so the compiler sees no overflow
           sprintf(buf, "%d:%02d", hh, mm);
           id(timer_text).publish_state(buf);
 sensor:      
@@ -277,7 +315,7 @@ sensor:
       then:
         - script.execute: update_fan_auto_speed
     filters:
-      - delta: 1.0
+      - delta: 0.5 # levels: a change of one passes
   - platform: template
     name: "Current CFM"
     id: current_cfm
@@ -335,18 +373,27 @@ binary_sensor:
         pullup: true
     internal: true
     id: reset
+    # Child Lock holds this button too, checked when each action runs: the lock can come on during a hold
     on_press:
       then: 
         - delay: 5000ms
-        - script.execute: play_beep
+        - if:
+            condition:
+              switch.is_off: swi_child_lock
+            then:
+              - script.execute: play_beep
     on_click:
       min_length: 5000ms
       max_length: 10000ms
       then:
-        - script.execute: play_beep
-        - globals.set:
-            id: cfm_min_used
-            value: '0'
+        - if:
+            condition:
+              switch.is_off: swi_child_lock
+            then:
+              - script.execute: play_beep
+              - globals.set:
+                  id: cfm_min_used
+                  value: '0'
   - platform: template
     id: replace_filter
     name: Replace filter
@@ -365,18 +412,30 @@ binary_sensor:
       max_length: 2500ms   
       then:
         - fan.toggle: fan_lv131
-        - switch.turn_on: swi_display
         - script.execute: play_beep
 
   - platform: template
     id: btn_display
     trigger_on_initial_state: true
     on_click:
-      min_length: 50ms
-      max_length: 2500ms  
-      then:
-       - switch.toggle: swi_display
-       - script.execute: play_beep
+      - min_length: 50ms
+        max_length: 2500ms
+        then:
+          - if:
+              condition:
+                switch.is_off: swi_child_lock
+              then:
+                - switch.toggle: swi_display
+                - script.execute: play_beep
+      - min_length: 5000ms
+        max_length: 10000ms
+        then:
+          - if:
+              condition:
+                switch.is_on: swi_child_lock
+              then:
+                - switch.turn_off: swi_child_lock
+                - script.execute: play_beep
 
   - platform: template
     id: btn_sleep
@@ -474,12 +533,8 @@ interval:
           if(id(timer_min).state>0){
             id(show_dots) = !id(show_dots);
           }
-
-  - interval: 60s
-    then: 
-      - lambda: |-
-          bool power = id(fan_lv131).state;
-          if(power && id(timer_min).state > 0){
+          // The countdown: 60 of these seconds after the timer was set, not the next tick of a free minute.
+          if(id(fan_lv131).state && id(timer_min).state > 0 && ++id(timer_sec) >= 60){
               auto call = id(timer_min).make_call();
               auto new_val = id(timer_min).state-1;
               call.set_value(new_val);
@@ -488,7 +543,12 @@ interval:
                 auto call2 = id(fan_lv131).turn_off();
                 call2.perform();
               }
-          }          
+          }
+
+  - interval: 60s
+    then:
+      - lambda: |-
+          bool power = id(fan_lv131).state;
           if(power){
             id(cfm_min_used) += id(current_cfm).state;
           }
@@ -502,7 +562,7 @@ script:
         if (timer_min_left < 120) {
           new_val = ((timer_min_left / 30) + 1) * 30;
         } else {
-          new_val = ((timer_min_left - 180) / 60 + 1) * 60 + 180;
+          new_val = (timer_min_left / 60 + 1) * 60;
         }
         if (new_val > 720) new_val = 0;
         auto call = id(timer_min).make_call();
@@ -516,7 +576,7 @@ script:
       - lambda: |- 
           float speed = 0;
           if(id(fan_lv131).state){
-            auto ps = id(fan_lv131).get_preset_mode()!=nullptr?id(fan_lv131).get_preset_mode():"";
+            auto ps = id(fan_lv131).get_preset_mode();
             switch (id(fan_lv131).speed) {
               case 1: speed = 0.4f; break;
               case 2: speed = 0.6f; break; 
@@ -547,8 +607,9 @@ script:
     mode: restart
     then:
       - lambda: |-
-          auto ps = id(fan_lv131).get_preset_mode()!=nullptr?id(fan_lv131).get_preset_mode():"";
-          if (ps =="Auto"){
+          auto ps = id(fan_lv131).get_preset_mode();
+          // Only while the fan runs: a stopped fan (off, or its timer ran out) stays off
+          if (ps =="Auto" && id(fan_lv131).state){
             ESP_LOGI("TS","from auto speed");
             auto aqi = id(aqi_pm10).state;
             //only if different!!!!!  
@@ -571,13 +632,22 @@ script:
   - id: fan_turn_on
     mode: restart
     then:
+      # Every turn-on (panel key or Home Assistant) follows the display option
+      - if:
+          condition:
+            switch.is_on: swi_display_power_on
+          then:
+            - switch.turn_on: swi_display
       - lambda: |-
-          auto ps = id(fan_lv131).get_preset_mode()!=nullptr?id(fan_lv131).get_preset_mode():"";
+          auto ps = id(fan_lv131).get_preset_mode();
           if(id(fan_lv131).state && ps==""){
             auto call = id(fan_lv131).turn_on();
-            call.set_speed(2);
+            call.set_preset_mode("Manual");
             call.perform();
           }   
+      # Auto: the air quality may have moved while the fan was off. Waits until fan_update_preset is through
+      - delay: 100ms
+      - script.execute: update_fan_auto_speed
   - id: fan_turn_off
     mode: restart
     then:
@@ -589,17 +659,17 @@ script:
     then:
       - delay: 10ms
       - lambda: |-
-          const char *ps = id(fan_lv131).get_preset_mode()!=nullptr?id(fan_lv131).get_preset_mode():"";
-          ESP_LOGI("TS","from preset, current: %s",ps);
+          auto ps = id(fan_lv131).get_preset_mode();
+          ESP_LOGI("TS","from preset, current: %s",ps.str().c_str());
           ESP_LOGI("TS","Last %s",id(last_fan_mode).c_str());
           //ignore empty ps
-          if(ps && ps != ""){
+          if(!ps.empty()){
             //save last ps
-            id(last_fan_mode) = ps;
+            id(last_fan_mode) = ps.str();
             // on preset turn on!
             if(!id(fan_lv131).state ){
               auto call = id(fan_lv131).turn_on();
-              call.set_preset_mode(ps);
+              call.set_preset_mode(id(last_fan_mode));
               call.perform();
             }
             if(ps=="Sleep" && id(fan_lv131).speed != 1){
@@ -617,7 +687,7 @@ script:
     then:
       - lambda: |-
           if(id(fan_lv131).state){
-            auto ps = id(fan_lv131).get_preset_mode()!=nullptr?id(fan_lv131).get_preset_mode():"";
+            auto ps = id(fan_lv131).get_preset_mode();
             auto last_ps = id(last_fan_mode);
             auto call = id(fan_lv131).turn_on();
             if(id(keep_last_fan_mode)){
@@ -663,9 +733,7 @@ script:
     mode: restart
     then:
       - delay: 90ms
-      - binary_sensor.template.publish:
-          id: btn_power
-          state: OFF
+      # Only a key that is down gets a release: a first OFF for a key never pressed counts as a click from the start
       - lambda: |-
           if (id(btn_power).state) id(btn_power).publish_state(false); 
           if (id(btn_display).state) id(btn_display).publish_state(false);
@@ -806,7 +874,7 @@ script:
             }  
 
             //Fan modes
-            auto psm = id(fan_lv131).get_preset_mode()!=nullptr?id(fan_lv131).get_preset_mode():"";
+            auto psm = id(fan_lv131).get_preset_mode();
             if (psm  == "Auto") {
               id(display_bits)[11] = id(display_bits)[11] | 0x02;
               id(display_bits)[12] = id(display_bits)[12] | 0x01;              
