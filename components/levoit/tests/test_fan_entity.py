@@ -10,6 +10,7 @@ folder; set ESPHOME_DATA_DIR to keep the build for the next run.
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import os
+import re
 import pty
 import select
 import subprocess
@@ -21,6 +22,7 @@ import tty
 CONFIG = Path(__file__).resolve().with_name('fan-host.yaml')
 POWER_ON = ('02 00 50 00 01 01 01', '01 00 A0 00 01')
 SET_LEVEL = ('02 03 55 00 01 01', '02 33 55 00 01 01', '01 60 A2 00')  # Vital and Sprout, Superior, Core and Classic
+MANUAL = ('02 02 55 00 01 01 00', '02 32 55 00 01 01 01', '01 E0 A5 00 00')  # Vital, Superior, Core
 
 # Baud rate, then the captured "on" and "off" status
 MODELS = {
@@ -70,13 +72,14 @@ CASES = [
     ('SUPERIOR6000S', 1, 'power+level', False),  # level 0 in the off report is no level
     ('SUPERIOR6000S', 0, 'power', False),
     ('CORE200S', 1, 'power+level', False),
-    # Before the first status the level is unknown too: on at the restored speed sends it
-    ('VITAL200S', 3, 'power+level', True),
+    # Before the first status the level is unknown too: on at the restored speed sends it, and
+    # "Manual", because the preset is not restored
+    ('VITAL200S', 3, 'power+level+manual', True),
     ('VITAL200S', 0, 'power', True),
-    ('CORE300S', 1, 'power+level', True),
+    ('CORE300S', 1, 'power+level+manual', True),
     ('CLASSIC300S', 5, 'power+level+level', True),  # "Manual" is the level frame here, so it goes out twice
-    ('SUPERIOR6000S', 1, 'power+level', True),
-    ('CORE200S', 1, 'power+level', True),
+    ('SUPERIOR6000S', 1, 'power+level+manual', True),
+    ('CORE200S', 1, 'power+level+manual', True),
 ]
 
 
@@ -91,17 +94,17 @@ def build(model, data_dir):
 
 
 def turn_on(program, speed, home, statuses, stop_cleanly):
-    """Run the program, send it the statuses, return the commands it sent after them."""
+    """Run the program, send it the statuses, return the commands it sent after them (None: it stopped by itself)."""
     mcu, port = pty.openpty()
     tty.setraw(port)
     with open(Path(home, 'log'), 'w') as log:
         process = subprocess.Popen([program], stdout=log, stderr=subprocess.STDOUT,
-                                   env={**os.environ, 'HOME': home, 'PTY': os.ttyname(port), 'CASE': str(speed)})
+                                   env={**os.environ, 'HOME': home, 'ESPHOME_PREFDIR': home, 'PTY': os.ttyname(port), 'CASE': str(speed)})
     start = time.monotonic()
     statuses = [(start + 1 + 0.6 * i, status) for i, status in enumerate(statuses)]  # fan-host.yaml turns on at 3 s
     end = start + 60  # a busy machine can take many seconds to start the program
     received, commands, powered = b'', [], False
-    while time.monotonic() < end:
+    while time.monotonic() < end and process.poll() is None:
         if statuses and time.monotonic() > statuses[0][0]:
             os.write(mcu, bytes.fromhex(statuses.pop(0)[1]))
         if select.select([mcu], [], [], 0.05)[0]:
@@ -112,7 +115,9 @@ def turn_on(program, speed, home, statuses, stop_cleanly):
                 commands.append(frame[6:].hex(' ').upper())
                 if commands[-1] in POWER_ON and not powered:
                     powered, end = True, time.monotonic() + 4
-    if stop_cleanly:
+    if process.poll() is not None:
+        commands = None
+    elif stop_cleanly:
         process.terminate()  # saves the fan state
     else:
         process.kill()
@@ -126,13 +131,21 @@ def run_case(program, model, speed, expected, restart):
     """Return whether the case passed, and its report."""
     with tempfile.TemporaryDirectory() as home:  # holds the saved fan state
         commands = turn_on(program, speed, home, MODELS[model][1:], restart)
-        if restart:
+        if restart and commands is not None:
             commands = turn_on(program, speed, home, [], False)
         log = Path(home, 'log').read_text(errors='replace')
+    if commands is None:
+        return False, f'FAIL  {model}  the program stopped by itself\n' + log[-3000:]
     # Other frames (the Wi-Fi light the component sets by itself) are shown, not judged
     power = [c for c in commands if c in POWER_ON]
     level = [c for c in commands if c.startswith(SET_LEVEL)]
-    ok = len(power) == 1 and len(level) == expected.count('level') and all(int(c[-2:], 16) == speed for c in level)
+    manual = [c for c in commands if c in MANUAL]
+    ok = (len(power) == 1 and len(level) == expected.count('level') and all(int(c[-2:], 16) == speed for c in level)
+          and len(manual) == expected.count('manual'))
+    if restart:  # the second run must start from the saved state, or the case shows nothing about a restart
+        restored = re.findall(r'restored speed (\d+)', log)
+        ok = ok and (restored == [str(speed)] if speed else restored not in ([], ['0']))
+        expected += f', restored speed {restored}'
     report = (f"{'PASS' if ok else 'FAIL'}  {model}  on{f' at {speed}' if speed else ''}{' after a restart' if restart else ''}"
               f"  expected {expected}  sent {' / '.join(commands) or 'nothing'}")
     return ok, report if ok else report + '\n' + log[-3000:]

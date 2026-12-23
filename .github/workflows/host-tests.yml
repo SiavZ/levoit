@@ -2,7 +2,8 @@ name: Host tests
 
 # Builds the ESPHome-free part of components/levoit with a plain g++ and runs
 # its checks (tests/host). It fails when one of those files starts depending
-# on ESPHome again. See docs/shared-core.md.
+# on ESPHome again. See docs/shared-core.md. The last job is the exception: it
+# builds the fan entity for the ESPHome host platform (test_fan_entity.py).
 on:
   pull_request:
     paths:

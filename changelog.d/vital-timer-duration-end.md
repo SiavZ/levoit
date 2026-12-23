@@ -1,2 +1,2 @@
 [levoit-vital][fix] Timer Duration
-"Timer Duration" goes back to "Off" when the timer ends and the unit answers without timer values, as on the Core models; it kept the last duration (Vital 100S, Vital 200S, Sprout, EverestAir); not tested on hardware
+"Timer Duration" goes back to "Off" on a timer reply without values, as on the Core models; it kept the last duration (Vital 100S, 200S and Pet Pro, Sprout, EverestAir, Eleva 300X). No capture has such a reply; not tested on hardware

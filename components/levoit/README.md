@@ -584,7 +584,7 @@ On the Vital 100S / 200S, white noise is a step of Custom sleep in which the fan
 |---------|----|------------|-------------|
 | White Noise Preset | switch | `white_noise` | The step on/off **Vital 100S / 200S**. On the Sprout, this key sends the white noise command to the MCU; the ESP32 plays nothing |
 | White Noise Minutes | number | `white_noise_min` | 1–239 min **Vital 100S / 200S** |
-| White Noise Fan Level | number | `white_noise_fan_level` | 0–4, 0 = minimum **Vital 100S / 200S** |
+| White Noise Fan Level | number | `white_noise_fan_level` | 0–4, 0 = minimum (not in a capture) **Vital 100S / 200S** |
 
 #### Filter Lifetime
 

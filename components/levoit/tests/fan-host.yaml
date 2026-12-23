@@ -17,6 +17,7 @@ esphome:
         - delay: 3s
         - lambda: |-
             // CASE is the speed to turn on at, empty for a plain turn-on
+            fprintf(stderr, "restored speed %d\n", id(f).speed);  // read by the restart cases
             auto call = id(f).turn_on();
             int speed = atoi(getenv("CASE"));
             if (speed > 0) call.set_speed(speed);

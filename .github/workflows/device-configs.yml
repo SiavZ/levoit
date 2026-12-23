@@ -47,8 +47,9 @@ jobs:
           path: |
             ~/.platformio
             ~/.cache/pip
-          key: pio-${{ runner.os }}-esphome-${{ matrix.esphome }}-${{ hashFiles('devices/levoit-lv131*/*.yaml') }}
-          restore-keys: pio-${{ runner.os }}-esphome-${{ matrix.esphome }}-
+          # Not the key of compile-tests.yml, and one per config: they build for different boards
+          key: pio-device-${{ runner.os }}-esphome-${{ matrix.esphome }}-${{ matrix.config }}-${{ hashFiles('devices/levoit-lv131*/*.yaml') }}
+          restore-keys: pio-device-${{ runner.os }}-esphome-${{ matrix.esphome }}-${{ matrix.config }}-
 
       - name: Install ESPHome ${{ matrix.esphome }}
         run: |
