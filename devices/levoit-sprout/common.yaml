@@ -59,6 +59,7 @@ number:
     levoit: levoitsprout
     name: "Auto Mode Room Size"
     type: efficiency_room_size
+    max_value: 58
   - platform: levoit
     levoit: levoitsprout
     name: "Filter Months"

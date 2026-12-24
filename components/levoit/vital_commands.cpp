@@ -1,6 +1,7 @@
 #include "vital_commands.h"
 #include "levoit_message.h"
 #include "levoit_device.h"
+#include "decoder_helpers.h"
 #include "levoit_log.h"
 
 namespace levoit
@@ -122,8 +123,7 @@ namespace levoit
         float m2;
         if (self->try_get_number_state(NumberType::EFFICIENCY_ROOM_SIZE, m2))
         {
-          // Convert m² → raw MCU value: 1 m² = 10.764 sq ft, Vital MCU uses sq_ft × 1.3
-          uint32_t room_size = static_cast<uint32_t>(m2 * 10.764f * 1.3f + 0.5f);
+          uint32_t room_size = encode_room_size_raw(self->get_model(), m2);
           uint8_t size_low = room_size & 0xFF;
           uint8_t size_high = (room_size >> 8) & 0xFF;
 

@@ -64,7 +64,7 @@ order and must not expect the IDs to increase monotonically.
 | `0x0B` | 2   | PM2.5 LE16                                       | publishes sensor              | `sensor.…_pm_2_5`                          |
 | `0x0E` | 1   | Child lock                                       | publishes switch              | `switch.…_child_lock`                      |
 | `0x0F` | 1   | Auto mode (Default / Quiet / Efficient)          | publishes select              | `select.…_auto_mode`                       |
-| `0x10` | 2   | Efficiency room size raw LE16 (× 10.764 × 1.3 = m²) | publishes number          | `number.…_auto_mode_room_size`             |
+| `0x10` | 2   | Efficiency room size raw LE16 (= m² × 10.764 × 1.3) | publishes number          | `number.…_auto_mode_room_size`             |
 | `0x11` | 2   | Efficiency high-fan seconds remaining LE16       | publishes text_sensor + sensor| `sensor.…_auto_high_remaining_run_time`    |
 | `0x12` | 1   | Auto mode profile (sub-state)                    | logged only                   | —                                          |
 | `0x13` | 1   | Light Detect toggle                              | publishes switch              | `switch.…_light_detect`                    |

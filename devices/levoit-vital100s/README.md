@@ -21,7 +21,7 @@ are particular to the Vital 100S.
 | Fan Speeds | 4 |
 | CADR (spec) | 221 m³/h |
 | Noise | 23–52 dB |
-| Room Size | 9–52 m² (97–560 ft²) |
+| Room Size | 9–55 m² (97–592 ft²) |
 | ESPHome | 2026.6.0+ |
 | PM Sensor | PM1003 |
 
@@ -31,7 +31,7 @@ are particular to the Vital 100S.
 |---------|------|-------|
 | Fan | fan | 4 speeds, presets: Manual / Auto / Sleep / Pet |
 | Auto Mode | select | Default / Quiet / Efficient |
-| Auto Mode Room Size | number | 9–52 m² |
+| Auto Mode Room Size | number | 9–55 m² |
 | Auto Mode High Fan Time | text_sensor | Remaining high-speed runtime in efficient mode |
 | Efficiency Counter | sensor | Seconds remaining at high fan speed |
 | Display | switch | Toggle LED display |

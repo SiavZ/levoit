@@ -11,4 +11,4 @@ The UART protocol is the same as on the Core 300S/400S, with these differences:
 - Light Detect command: `CMD=01 E9 A5` PAY=`01`/`00`
 - 4 Auto Mode options: Default (`00`), Quiet (`01`), Room Size (`02` + room_size LE), ECO (`03`)
 - Status byte layout: display `[8]`, AQI `[11]`, PM2.5 `[12-13]`, child lock `[14]`, auto mode `[15]`, room size `[16-17]`, light detect `[21]`
-- Room size encoding: raw = sq_ft × 3.15 (the MCU uses scaled sq ft)
+- Room size encoding: raw = sq_ft × 1.3 (100 ft² = `82 00`, 3186 ft² = `2E 10` in the dump)

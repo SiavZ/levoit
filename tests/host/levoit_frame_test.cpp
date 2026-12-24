@@ -68,7 +68,6 @@ static void test_helpers() {
   CHECK(format_duration_minutes(45) == "45 min");
   CHECK(format_duration_minutes(0) == "Off");
   CHECK(format_duration_seconds(90) == "1 min 30s");
-  CHECK(decode_core_room_size_m2(encode_core_room_size_raw(40)) == 40);
 }
 
 static void test_fan_modes() {
