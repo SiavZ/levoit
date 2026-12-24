@@ -200,6 +200,7 @@ static void test_core300s_capture() {
   rig.feed(hex("A5 22 D4 17 00 D6 01 32 40 00 00 00 01 00 00 01 00 00 01 FF 00 01 01 00 00 00 00 00 00"), 3000);
   CHECK(rig.host.fan_power == 0 && rig.host.fan_speed == 1 && rig.host.fan_mode == 0);
   CHECK(rig.device.state().fan.selected_speed == 1);
+  CHECK(!rig.device.fan_off_level_unknown());  // the off report carries the level
   CHECK(rig.host.fan_reports == 3);
   CHECK(rig.platform.acks() == 3);
 
@@ -561,6 +562,106 @@ static void test_filter_reset() {
     Rig rig(model);
     CHECK(!rig.device.has_mcu_filter_reset());
   }
+}
+
+// Off reports the fan level FF: no level, so the fan keeps the last one and
+// "on at 100 %" is not taken as "no change". Core 600S:
+// devices/levoit-core600s/uart/core600s_dump.txt, 23.641 then 17.669; Sprout:
+// devices/levoit-sprout/uart/uart_dumps, 7.071 then 5.075; Vital 200S:
+// devices/Levoit Uart Communication.xlsx, sheet "Vital 200s", rows 80 and 77.
+// The Core 400S has no capture: LEVOIT_UART.md gives FF at offset 5 as off.
+static void test_off_fan_level() {
+  // Before the first status no level is known on any model
+  for (const char *model : {"CORE200S", "CORE300S", "CORE400S", "CORE600S", "VITAL100S", "VITAL200S", "VITALPETPRO", "EVERESTAIR",
+                            "SPROUT", "ELEVA300X", "SUPERIOR6000S", "OASISMIST450S", "CLASSIC300S"})
+    CHECK(Rig(model).device.fan_off_level_unknown());
+
+  Rig core("CORE600S");
+  core.feed(hex("A5 22 0A 1C 00 0A 01 40 41 00 01 00 02 01 00 01 01 00 64 01 00 04 D4 00 00 02 2E 10 00 00 01 01 00 01"), 1000);
+  CHECK(core.host.fan_power == 1 && core.host.fan_speed == 1);
+  CHECK(!core.device.fan_off_level_unknown());
+  core.feed(hex("A5 22 09 1C 00 72 01 40 41 00 01 00 02 00 00 FF 01 00 00 01 00 04 D4 00 00 02 2E 10 00 00 01 01 00 01"), 2000);
+  CHECK(core.host.fan_power == 0 && core.host.fan_speed == 1);
+  // The speed it comes back on at is not known: the fan sends "on at N" in full
+  CHECK(core.device.fan_off_level_unknown());
+
+  Rig vital("VITAL200S");
+  const Bytes vital_on = hex("A5 22 CC 6C 00 AA 02 00 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 00 04 01 03 05 01 03 06 01 01 07 01 01 "
+                             "08 01 00 09 01 02 0A 01 54 0B 02 1A 00 0E 01 00 0F 01 00 10 02 00 00 11 02 00 00 12 01 01 13 01 00 16 01 00 "
+                             "17 01 00 18 01 00 19 01 01 1A 02 05 00 1B 01 03 1C 01 01 1D 02 2D 00 1E 01 01 20 02 E0 01 1F 01 05 21 01 01 "
+                             "22 01 02 23 01 01");
+  vital.feed(vital_on, 1000);
+  CHECK(vital.host.fan_power == 1 && vital.host.fan_speed == 3);
+  vital.feed(hex("A5 22 E1 6C 00 A7 02 00 55 00 00 01 01 01 03 05 00 01 02 01 00 03 01 00 04 01 FF 05 01 01 06 01 00 07 01 01 "
+                 "08 01 00 09 01 01 0A 01 5B 0B 02 0B 00 0E 01 00 0F 01 00 10 02 00 00 11 02 00 00 12 01 00 13 01 00 16 01 00 "
+                 "17 01 00 18 01 00 19 01 01 1A 02 05 00 1B 01 03 1C 01 01 1D 02 2D 00 1E 01 01 20 02 E0 01 1F 01 05 21 01 01 "
+                 "22 01 02 23 01 01"), 2000);
+  CHECK(vital.host.fan_power == 0 && vital.host.fan_speed == 3);
+  CHECK(vital.device.fan_off_level_unknown());
+  vital.feed(vital_on, 3000);
+  CHECK(vital.host.fan_power == 1 && !vital.device.fan_off_level_unknown());
+
+  Rig core400("CORE400S");
+  Bytes c400 = hex("A5 22 00 16 00 00 01 30 40 00 00 00 01 01 00 04 00 64 01 00 01 01 00 00 01 AD 01 00");
+  levoit_finalize_message(c400, 0x20);
+  core400.feed(c400, 1000);
+  CHECK(core400.host.fan_power == 1 && core400.host.fan_speed == 4);
+  c400[13] = 0x00;
+  c400[15] = 0xFF;
+  levoit_finalize_message(c400, 0x21);
+  core400.feed(c400, 2000);
+  CHECK(core400.host.fan_power == 0 && core400.host.fan_speed == 4);
+  CHECK(core400.device.fan_off_level_unknown());
+
+  auto status = [](const char *payload, uint8_t seq) {
+    Bytes f = hex("A5 22 00 00 00 00 02 00 55 00");
+    const Bytes p = hex(payload);
+    f.insert(f.end(), p.begin(), p.end());
+    f[3] = f.size() - 6;
+    levoit_finalize_message(f, seq);
+    return f;
+  };
+  Rig sprout("SPROUT");
+  sprout.feed(status("00 01 01 01 03 05 00 01 02 01 01 03 01 00 04 01 02 05 01 02 06 01 00 07 01 01 08 01 00 09 01 01 "
+                     "0B 02 0E 06 0C 02 BC 04 0D 02 D0 07 0E 01 00 0F 01 02 10 02 A7 04 11 02 00 00 12 01 01 16 01 00 "
+                     "24 04 00 64 AC 0D 25 06 00 01 AC 0D 00 1E 26 01 00 27 02 00 00", 0x10), 1000);
+  CHECK(sprout.host.fan_power == 1 && sprout.host.fan_speed == 2);
+  sprout.feed(status("00 01 01 01 03 05 00 01 02 01 00 03 01 00 04 01 FF 05 01 02 06 01 00 07 01 01 08 01 00 09 01 01 "
+                     "0B 02 00 00 0C 02 00 00 0D 02 00 00 0E 01 00 0F 01 00 10 02 A7 04 11 02 00 00 12 01 01 16 01 00 "
+                     "24 04 00 64 AC 0D 25 06 00 01 AC 0D 00 1E 26 01 00 27 02 00 00", 0x11), 2000);
+  CHECK(sprout.host.fan_power == 0 && sprout.host.fan_speed == 2);
+
+  // Level 0 while off is no level either: Superior 6000S
+  // (devices/levoit-superior-6000s/uart/power.txt, tag 0C), on at 1, off, on
+  Rig superior("SUPERIOR6000S");
+  const Bytes superior_on = hex("A5 22 EC 5D 00 06 02 30 55 00 00 01 01 01 03 09 00 01 02 01 01 03 01 00 04 01 00 05 02 01 01 06 01 01 "
+                                "07 01 01 08 01 2D 09 01 3A 0A 01 11 0B 01 01 0C 01 01 11 01 00 13 01 01 14 05 20 1C 00 02 01 15 01 01 "
+                                "16 01 78 17 01 62 18 01 00 1E 02 AC 00 1F 01 00 20 01 00 21 01 01 27 04 00 00 00 00 2C 01 3A");
+  superior.feed(superior_on, 1000);
+  CHECK(superior.host.fan_power == 1 && superior.host.fan_speed == 1 && !superior.device.fan_off_level_unknown());
+  superior.feed(hex("A5 22 EF 5D 00 0B 02 30 55 00 00 01 01 01 03 09 00 01 02 01 00 03 01 00 04 01 00 05 02 01 00 06 01 01 "
+                    "07 01 00 08 01 2D 09 01 38 0A 01 11 0B 01 01 0C 01 00 11 01 00 13 01 01 14 05 20 1C 00 02 01 15 01 01 "
+                    "16 01 78 17 01 62 18 01 00 1E 02 AC 00 1F 01 00 20 01 00 21 01 01 27 04 00 00 00 00 2C 01 38"), 2000);
+  CHECK(superior.host.fan_power == 0 && superior.host.fan_speed == 0);
+  CHECK(superior.device.fan_off_level_unknown());
+  superior.feed(superior_on, 3000);
+  CHECK(!superior.device.fan_off_level_unknown());
+
+  // Core 200S (devices/levoit-core200s/uart/startup.txt): off with level 0 at
+  // 10.625, off with level 1 at 12.718. An off report with a level is known.
+  Rig core200("CORE200S");
+  core200.feed(hex("A5 22 00 10 00 16 01 60 40 00 0B 00 02 00 00 00 64 00 00 00 00 00"), 1000);
+  CHECK(core200.host.fan_power == 0 && core200.device.fan_off_level_unknown());
+  core200.feed(hex("A5 22 00 10 00 14 01 60 40 00 0B 00 02 00 00 01 64 01 00 00 00 00"), 2000);
+  CHECK(core200.host.fan_power == 0 && core200.host.fan_speed == 1 && !core200.device.fan_off_level_unknown());
+
+  // An on report without a level ends it too: Classic 300S in Auto, off then on
+  // (devices/levoit-classic-300s/uart/session3.txt, 29.190 and 60.565)
+  Rig classic("CLASSIC300S");
+  classic.feed(hex("A5 02 12 14 00 79 01 85 40 00 19 00 01 00 00 01 00 64 00 2D 30 17 00 00 00 00"), 1000);
+  CHECK(classic.host.fan_power == 0 && classic.device.fan_off_level_unknown());
+  classic.feed(hex("A5 02 13 14 00 77 01 85 40 00 19 00 01 01 00 01 00 64 00 2D 30 17 00 00 00 00"), 2000);
+  CHECK(classic.host.fan_power == 1 && classic.host.fan_speed == -1 && !classic.device.fan_off_level_unknown());
 }
 
 // The ACK bytes, as test_uart_integrity.py checked them against captures.
@@ -2727,6 +2828,7 @@ int main() {
   test_wifi_led();
   test_filter_led();
   test_filter_reset();
+  test_off_fan_level();
   test_acks();
   test_version_guard();
   test_parser();

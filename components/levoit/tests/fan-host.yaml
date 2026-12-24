@@ -1,0 +1,50 @@
+# The real LevoitFan entity on the ESPHome host platform. Built and run by
+# test_fan_entity.py, which plays the MCU. Not named test-*.yaml: the compile
+# test scripts would build it for an ESP32.
+substitutions:
+  model: VITAL200S
+  baud: "115200"
+
+esphome:
+  name: fan-host
+  on_boot:
+    # Before the UART opens its port (setup priority 1000)
+    - priority: 1100
+      then:
+        - lambda: id(u).set_name(getenv("PTY"));
+    - priority: -100
+      then:
+        - delay: 3s
+        - lambda: |-
+            // CASE is the speed to turn on at, empty for a plain turn-on
+            fprintf(stderr, "restored speed %d\n", id(f).speed);  // read by the restart cases
+            auto call = id(f).turn_on();
+            int speed = atoi(getenv("CASE"));
+            if (speed > 0) call.set_speed(speed);
+            call.perform();
+
+host:
+
+logger:
+
+external_components:
+  - source:
+      type: local
+      path: ../..
+    components: [levoit]
+
+uart:
+  id: u
+  port: /dev/null  # required by the schema, replaced at boot
+  baud_rate: ${baud}
+
+levoit:
+  id: dev
+  model: ${model}
+  uart_id: u
+
+fan:
+  - platform: levoit
+    levoit: dev
+    id: f
+    name: Fan
