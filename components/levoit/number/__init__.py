@@ -93,24 +93,24 @@ TYPE_RANGE = {
         CONF_ICON: "mdi:volume-high",
         CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
     }),
-    "sleep_minutes": (0.0, 720.0, 30.0, {
+    "sleep_minutes": (0.0, 720.0, 1.0, {
         CONF_DEVICE_CLASS: "duration",
         CONF_UNIT_OF_MEASUREMENT: "min",
         CONF_ICON: "mdi:sleep",
         CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
     }),
-    # 5 = auto (MCU-decided), 1-4 = explicit fan level
-    "sleep_fan_level": (1.0, 5.0, 1.0, {
+    # 5 = auto (MCU-decided), 1-4 = explicit fan level, 0 = minimum (app: "Minimum")
+    "sleep_fan_level": (0.0, 5.0, 1.0, {
         CONF_ICON: "mdi:fan",
         CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
     }),
-    "quick_clean_minutes": (5.0, 60.0, 5.0, {
+    "quick_clean_minutes": (1.0, 239.0, 1.0, {
         CONF_DEVICE_CLASS: "duration",
         CONF_UNIT_OF_MEASUREMENT: "min",
         CONF_ICON: "mdi:broom",
         CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
     }),
-    "quick_clean_fan_level": (1.0, 5.0, 1.0, {
+    "quick_clean_fan_level": (0.0, 5.0, 1.0, {
         CONF_ICON: "mdi:fan",
         CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
     }),
@@ -140,6 +140,9 @@ TYPE_RANGE = {
         CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
     }),
 }
+# Two names for the same entity
+TYPE_RANGE["quick_clean_min"] = TYPE_RANGE["quick_clean_minutes"]
+TYPE_RANGE["sleep_mode_min"] = TYPE_RANGE["sleep_minutes"]
 
 CONFIG_SCHEMA = number.number_schema(LevoitNumber).extend(
     {

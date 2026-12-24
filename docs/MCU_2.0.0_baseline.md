@@ -103,9 +103,7 @@ These lengths are different from what the wire emits on MCU 2.0.0:
 | TLV   | LEVOIT_UART.md says | Wire is | Notes                                              |
 |-------|---------------------|---------|----------------------------------------------------|
 | `0x00`| 4 bytes             | 1 byte  | Device ID on Vital 200S Pro is a single byte (`0x02`) |
-| `0x1A`| 1 byte              | 2 bytes | Quick-clean minutes is LE16                        |
 | `0x1D`| 1 byte              | 2 bytes | White-noise minutes is LE16                        |
-| `0x20`| 1 byte              | 2 bytes | Sleep-mode minutes is LE16                         |
 
 The existing parser uses the **wire length byte** (`len_code`), not
 the fixed lengths of the specification. Thus all four decode correctly
