@@ -32,6 +32,8 @@ TYPE_MAP = {
     "auto_off": SwitchType.AUTO_OFF,
     # Vital Pet Pro only below
     "self_clean": SwitchType.SELF_CLEAN,
+    # Core 300S with a plasma button only below
+    "plasma": SwitchType.PLASMA,
 }
 
 CONFIG_SCHEMA = switch.switch_schema(LevoitSwitch).extend(

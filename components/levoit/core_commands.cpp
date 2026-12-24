@@ -191,6 +191,18 @@ namespace levoit
                 payload = {0x00};
                 break;
 
+            // Core 300S plasma, from the stock firmware (LEVOIT_UART.md); the off
+            // value is inferred, no unit has received either yet
+            case CommandType::setPlasmaOn:
+                msg_type = {0x01, 0xE8, 0xA5};
+                payload = {0x01};
+                break;
+
+            case CommandType::setPlasmaOff:
+                msg_type = {0x01, 0xE8, 0xA5};
+                payload = {0x00};
+                break;
+
             // Core200S nightlight
             case CommandType::setNightlightOff:
                 msg_type = {0x01, 0x03, 0xA0};

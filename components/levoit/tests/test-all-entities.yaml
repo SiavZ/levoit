@@ -71,6 +71,10 @@ switch:
     type: light_detect
   - platform: levoit
     levoit: dev
+    name: "plasma"
+    type: plasma
+  - platform: levoit
+    levoit: dev
     name: "quick_clean"
     type: quick_clean
   - platform: levoit

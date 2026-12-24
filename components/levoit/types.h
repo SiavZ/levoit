@@ -41,7 +41,8 @@ namespace levoit
             DYNAMIC_MANUAL = 14,      // Eleva 300X: manual speed jumps to turbo on pollution (CMD 02 21 55 key 03)
             DYNAMIC_SLEEP = 15,       // Eleva 300X: dynamic sleep (CMD 02 21 55 key 04)
             AUTO_OFF = 16,            // OasisMist 450S, Classic 300S: auto-off (CMD 01 E5 A5); the MCU does not report it
-            SELF_CLEAN = 17           // Vital Pet Pro: pre-filter self clean running (CMD 02 07 55: 01 start, 02 pause; status TLV 0x2E)
+            SELF_CLEAN = 17,          // Vital Pet Pro: pre-filter self clean running (CMD 02 07 55: 01 start, 02 pause; status TLV 0x2E)
+            PLASMA = 18               // Core 300S with the 19-byte status 01 32 40: offset 6 (CMD 01 E8 A5)
         };
         // SwitchType aliases (flat namespace)
         static constexpr SwitchType DISPLAY = SwitchType::DISPLAY;
@@ -61,6 +62,7 @@ namespace levoit
         static constexpr SwitchType DYNAMIC_SLEEP = SwitchType::DYNAMIC_SLEEP;
         static constexpr SwitchType AUTO_OFF = SwitchType::AUTO_OFF;
         static constexpr SwitchType SELF_CLEAN = SwitchType::SELF_CLEAN;
+        static constexpr SwitchType PLASMA = SwitchType::PLASMA;
 
         enum class NumberType : uint8_t
         {
@@ -362,6 +364,9 @@ namespace levoit
             setSelfCleanStart,        // CMD=02 07 55 PAY=01 01 01 (resumes a paused run)
             setSelfCleanPause,        // CMD=02 07 55 PAY=01 01 02
             setDisplaySetting,        // CMD=02 19 55 PAY=01 01 <on> 02 01 <mode> 03 04 <start> 04 04 <end>
+            // Core 300S with plasma
+            setPlasmaOn,              // CMD=01 E8 A5 PAY=01
+            setPlasmaOff,             // CMD=01 E8 A5 PAY=00
             COMMAND_TYPE_MAX
 
             // dedicated command for setSleepModeCustom
@@ -454,6 +459,8 @@ namespace levoit
                 "setSelfCleanStart",
                 "setSelfCleanPause",
                 "setDisplaySetting",
+                "setPlasmaOn",
+                "setPlasmaOff",
             };
             static_assert(
                 sizeof(names) / sizeof(names[0]) == COMMAND_TYPE_MAX,

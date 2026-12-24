@@ -210,6 +210,35 @@ static void test_core300s_capture() {
   CHECK(rig.device.state().fan.power == 0 && rig.device.state().fan.speed == 1);
 }
 
+// Plasma, "Third capture" in status_32_40.txt: offset 6 follows the panel button.
+static void test_core300s_plasma() {
+  Rig rig("CORE300S");
+  // No status yet, then the 18-byte 01 30 40 layout: the next frame without
+  // offset 6 (status_32_40.txt, "Layout"). Neither has plasma: nothing is sent.
+  Bytes no_plasma = hex("A5 22 1F 16 00 00 01 30 40 00 00 00 01 01 00 01 64 01 01 00 01 01 00 00 01 AD 01 00");
+  levoit_finalize_message(no_plasma, 0x1F);
+  rig.feed(no_plasma, 500);
+  CHECK(rig.host.fan_reports == 1 && rig.host.switches.count(SwitchType::PLASMA) == 0);
+  rig.platform.tx.clear();
+  rig.device.on_switch_command(SwitchType::PLASMA, true);
+  CHECK(rig.platform.tx.empty());
+  CHECK(rig.host.switches.count(SwitchType::PLASMA) == 1 && rig.host.switches[SwitchType::PLASMA] == false);
+
+  rig.feed(hex("A5 22 1F 17 00 74 01 32 40 00 00 00 01 01 00 01 01 64 01 01 00 01 01 00 00 01 AD 01 00"), 1000);
+  CHECK(rig.host.switches[SwitchType::PLASMA] == true);
+  CHECK(rig.host.numbers[NumberType::EFFICIENCY_ROOM_SIZE] == 13);  // AD 01, whole m²
+  rig.feed(hex("A5 22 22 17 00 72 01 32 40 00 00 00 01 01 00 01 00 64 01 01 00 01 01 00 00 01 AD 01 00"), 2000);
+  CHECK(rig.host.switches[SwitchType::PLASMA] == false);
+
+  // The command is from the stock firmware (LEVOIT_UART.md), not from a capture
+  messageUpCounter = 0x10;
+  rig.platform.tx.clear();
+  rig.device.on_switch_command(SwitchType::PLASMA, true);
+  CHECK(rig.platform.tx.size() == 1 && rig.platform.tx.front() == hex("A5 22 10 05 00 94 01 E8 A5 00 01"));
+  rig.device.on_switch_command(SwitchType::PLASMA, false);
+  CHECK(rig.platform.tx.back() == hex("A5 22 11 05 00 94 01 E8 A5 00 00"));
+}
+
 // The limits of the app in sq ft, and the raw values captured at them
 // (LEVOIT_UART.md, "Room Size Encoding")
 static void test_room_size() {
@@ -2816,6 +2845,7 @@ int main() {
   test_superior_sheet_commands();
   test_superior_mcu_2_0_11_capture();
   test_core300s_capture();
+  test_core300s_plasma();
   test_room_size();
   test_timer_day();
   test_command();

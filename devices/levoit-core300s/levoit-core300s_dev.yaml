@@ -17,4 +17,5 @@ esp32:
 
 packages:
   common: !include common.yaml
+  plasma: !include plasma.yaml
   source: !include ../packages/source_local.yaml

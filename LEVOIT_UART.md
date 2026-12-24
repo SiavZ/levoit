@@ -316,13 +316,14 @@ Each block is `[tag:1] [len:1] [value:len]`.
 | Timer stop | `01 64 A2` | `{0x00, 0x00, 0x00, 0x00}` | |
 | Timer request | `01 65 A2` | — | request current timer |
 | Filter reset | `01 E4 A5` | `{0x00}` | Core200S, 300S and 400S ([sheet](./devices/Levoit%20Uart%20Communication.xlsx), "Commands and Responses" rows 24 and 109; [Core200S capture](./devices/levoit-core200s/uart/filter_reset.txt)). The MCU sends the same type for a reset on the panel |
-| Plasma | `01 E8 A5` | `{0x01}` = on | From stock firmware only, refer to [below](#plasma-01-e8-a5) |
+| Plasma | `01 E8 A5` | `{0x01}` = on, `{0x00}` = off | From stock firmware only, refer to [below](#plasma-01-e8-a5) |
 
 ### Plasma (`01 E8 A5`)
 
 This information comes from the stock ESP firmware of a Core 300S
-(`VS_WFON_APR_LAP-C302S-WGC_AE`, built Feb 2025). This project has not sent the
-command to a purifier yet.
+(`VS_WFON_APR_LAP-C302S-WGC_AE`, built Feb 2025). The `plasma` switch sends it,
+but only after the unit has reported a plasma state. This project has not tested
+the command on a purifier yet.
 
 That unit confirms the state: offset 6 of the [19-byte `01 32 40` status](#core-300s--cmd-01-32-40-19-bytes)
 follows the panel's plasma button. The button sends no frame of its own.
