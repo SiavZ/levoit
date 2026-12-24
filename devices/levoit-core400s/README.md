@@ -43,7 +43,7 @@ to the Core 400S.
 | Filter Life Left | sensor | % remaining |
 | Filter Low | binary_sensor | On when < 5% |
 | Filter Lifetime | number | Configurable in months |
-| Reset Filter Stats | button | Resets CADR/runtime counters |
+| Reset Filter Stats | button | Resets CADR/runtime counters and sends the filter reset command to the MCU |
 | Timer | number | Run timer in minutes |
 | MCU Version | text_sensor | |
 | Error | text_sensor | "Ok" or "Sensor Error" |

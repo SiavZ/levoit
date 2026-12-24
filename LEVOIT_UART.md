@@ -314,6 +314,7 @@ Each block is `[tag:1] [len:1] [value:len]`.
 | Timer set | `01 64 A2` | `{sec_b0, sec_b1, sec_b2, sec_b3}` | LE32 seconds |
 | Timer stop | `01 64 A2` | `{0x00, 0x00, 0x00, 0x00}` | |
 | Timer request | `01 65 A2` | — | request current timer |
+| Filter reset | `01 E4 A5` | `{0x00}` | Core200S, 300S and 400S ([sheet](./devices/Levoit%20Uart%20Communication.xlsx), "Commands and Responses" rows 24 and 109; [Core200S capture](./devices/levoit-core200s/uart/filter_reset.txt)). The MCU sends the same type for a reset on the panel |
 | Plasma | `01 E8 A5` | `{0x01}` = on | From stock firmware only, refer to [below](#plasma-01-e8-a5) |
 
 ### Plasma (`01 E8 A5`)
@@ -357,6 +358,7 @@ Vital commands use flat TLV payloads (the same tag/len/value format as status).
 | Timer set | `02 19 50` | `{01 04 b0 b1 b2 b3}` | tag01: LE32 seconds |
 | Timer stop | `02 19 50` | `{01 04 00 00 00 00}` | |
 | Timer request | `02 1A 50` | — | |
+| Filter reset | `02 05 55` | `{03 00}` | Vital 100S and 200S ([sheet](./devices/Levoit%20Uart%20Communication.xlsx), "Commands and Responses" rows 60 and 120, "Vital 200s" row 37). The MCU sends `{03 01 00}` for a reset on the panel |
 | Wi-Fi LED on | `02 18 50` | `{01 01 01  02 02 7D 00  03 02 7D 00  04 01 00}` | |
 | Wi-Fi LED off | `02 18 50` | `{01 01 00  02 02 F4 01  03 02 F4 01  04 01 00}` | |
 | Wi-Fi LED blink | `02 18 50` | `{01 01 02  02 02 F4 01  03 02 F4 01  04 01 00}` | |

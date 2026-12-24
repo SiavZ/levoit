@@ -324,11 +324,11 @@ namespace levoit
         }
 
         // Core models: the filter LED shows FILTER_LOW, as the panel's
-        // check-filter light. Not on the Core 200S, whose MCU keeps a filter
-        // counter of its own (has_mcu_filter_reset).
+        // check-filter light. Not on the Core 200S, whose MCU drives the light
+        // from a filter counter of its own.
         void LevoitDevice::sync_filter_led_(float filter_left)
         {
-            if (!this->is_core_model() || this->has_mcu_filter_reset())
+            if (!this->is_core_model() || this->model_ == ModelType::CORE200S)
                 return;
             const bool wanted = filter_left < 5.0f;
             if (wanted == filter_led_on_)

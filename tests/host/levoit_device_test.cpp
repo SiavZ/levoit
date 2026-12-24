@@ -527,6 +527,42 @@ static void test_filter_led() {
   CHECK(leds(c200.platform) == std::vector<uint8_t>({0x00}));
 }
 
+// The filter reset of the app, and the one from the panel, where the MCU does
+// not report filter life. devices/Levoit Uart Communication.xlsx, "Commands and
+// Responses" rows 24, 60, 109 and 120.
+static void test_filter_reset() {
+  const struct {
+    const char *model;
+    const char *command;
+    const char *panel;
+  } cases[] = {
+      {"CORE300S", "01 E4 A5 00 00", "A5 22 EB 05 00 BE 01 E4 A5 00 00"},  // status_32_40.txt, 313.100
+      {"CORE400S", "01 E4 A5 00 00", "A5 22 EB 05 00 BE 01 E4 A5 00 00"},
+      {"VITAL100S", "02 05 55 00 03 00", "A5 22 10 07 00 00 02 05 55 00 03 01 00"},
+      {"VITAL200S", "02 05 55 00 03 00", "A5 22 10 07 00 00 02 05 55 00 03 01 00"},  // "Vital 200s" row 37
+  };
+  for (const auto &c : cases) {
+    Rig rig(c.model);
+    rig.device.note_number_state(NumberType::FILTER_LIFETIME_MONTHS, 6);
+    rig.device.begin();
+    CHECK(rig.device.has_mcu_filter_reset());
+    rig.device.sendCommand(CommandType::resetFilter);
+    CHECK(!rig.platform.tx.empty() &&
+          Bytes(rig.platform.tx.back().begin() + 6, rig.platform.tx.back().end()) == hex(c.command));
+    rig.device.set_filter_percent(50);
+    CHECK(std::lround(rig.host.sensors[SensorType::FILTER_LIFE_LEFT]) == 50);
+    Bytes panel = hex(c.panel);
+    levoit_finalize_message(panel, panel[2]);
+    rig.feed(panel, 1000);
+    CHECK(std::lround(rig.host.sensors[SensorType::FILTER_LIFE_LEFT]) == 100);
+  }
+  // No capture shows one for these
+  for (const char *model : {"CORE600S", "EVERESTAIR", "SPROUT"}) {
+    Rig rig(model);
+    CHECK(!rig.device.has_mcu_filter_reset());
+  }
+}
+
 // The ACK bytes, as test_uart_integrity.py checked them against captures.
 static void test_acks() {
   // The stock Core trace replies to sequence 0 with exactly these ten bytes.
@@ -2690,6 +2726,7 @@ int main() {
   test_filter_accounting();
   test_wifi_led();
   test_filter_led();
+  test_filter_reset();
   test_acks();
   test_version_guard();
   test_parser();

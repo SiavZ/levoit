@@ -205,7 +205,7 @@ namespace levoit
                 payload = {0x00, 0x64};
                 break;
 
-            // Core200S: clears the MCU's own filter counter. Captured from the stock
+            // Clears the MCU's own filter counter. Captured on a Core200S from the stock
             // firmware resetting the filter (devices/levoit-core200s/uart/filter_reset.txt).
             // Sits next to setFilterLedOff/On (0x01 0xE2 0xA5) in the same family.
             case CommandType::resetFilter:
