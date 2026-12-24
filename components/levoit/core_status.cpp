@@ -141,6 +141,8 @@ namespace levoit
           ESP_LOGW(TAG_CORE, "PM2.5 raw value %u out of range, skipping publish", pm25_raw);
         self->publish_select(SelectType::AUTO_MODE, fan_auto_mode);
         self->publish_number(NumberType::EFFICIENCY_ROOM_SIZE, efficency_area_m2);
+        // Seconds left at high speed, 0 outside Auto with Room Size (core600s_dump.txt, 35.586)
+        self->publish_sensor(SensorType::EFFICIENCY_COUNTER, (unsigned)((payload[19] << 8) | payload[18]));
 
                   ESP_LOGV(TAG_CORE, "Core600S fan: power=%d speed=%d mode=%d", power, fan_speed, (int)fan_mode);
         self->apply_fan_status(power, fan_speed, fan_mode);

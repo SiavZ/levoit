@@ -291,6 +291,10 @@ static void test_room_size() {
   levoit_finalize_message(push, 0x2D);
   core.feed(push, 2000);
   CHECK(core.host.numbers[NumberType::EFFICIENCY_ROOM_SIZE] == 9);
+  CHECK(core.host.sensors[SensorType::EFFICIENCY_COUNTER] == 0);
+  // 35.586, a second after Auto started: 4141 of 4142 s at high speed left
+  core.feed(hex("A5 22 0F 1C 00 C3 01 40 41 00 01 00 02 01 02 04 04 00 64 01 00 04 D1 00 00 02 2E 10 2D 10 01 01 00 01"), 3000);
+  CHECK(core.host.sensors[SensorType::EFFICIENCY_COUNTER] == 4141);
 
   Rig sprout("SPROUT");
   push = hex("A5 22 10 59 00 00 02 00 55 00 00 01 01 01 03 05 00 01 02 01 00 03 01 00 04 01 FF 05 01 02 06 01 01 07 01 01 "
