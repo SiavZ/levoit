@@ -161,6 +161,7 @@ def sidebar():
                         ("lv600s_humidifier", "components/lv600s_humidifier/README.md")]),
         ("Developing", [("Adding a new device", "docs/adding-a-new-device.md"),
                         ("Capturing UART", "docs/capturing-uart.md"), ("UART protocol", "LEVOIT_UART.md"),
+                        ("What the VeSync app has", "docs/vesync-app.md"),
                         ("Vital 200S stock firmware", "docs/STOCK_FIRMWARE_FINDINGS.md"),
                         ("MCU 2.0.0 baseline", "docs/MCU_2.0.0_baseline.md"),
                         ("Contributing", "CONTRIBUTING.md")]),
