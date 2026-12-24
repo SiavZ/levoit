@@ -52,6 +52,11 @@ class LevoitDevice {
 
   const std::string &get_model_name() const { return this->model_name_; }
   ModelType get_model() const { return model_; }
+  // Vital 100S/200S: "White Noise" is a sleep step that runs the fan at a set
+  // level for a time (status TLV 0x1C..0x1E), not a sound as on the Sprout
+  bool has_white_noise_step() const {
+    return model_ == ModelType::VITAL100S || model_ == ModelType::VITAL200S;
+  }
   // Only available after selecting ModelType::LV600S.
   lv600s::Controls &lv600s() { return *lv600s_; }
   const LevoitState &state() const { return this->state_; }

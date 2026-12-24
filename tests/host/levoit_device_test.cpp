@@ -2202,6 +2202,109 @@ static void test_vitalpetpro_status() {
   CHECK(rig.host.binaries[BinarySensorType::POWER_BUTTON_HELD] == false);
 }
 
+// Vital 200S "White Noise" sleep step. Status from devices/Levoit Uart
+// Communication.xlsx, "Vital 200s" row 93; it holds the values of the write in
+// docs/STOCK_FIRMWARE_FINDINGS.md 4.3.
+static void test_vital_white_noise() {
+  const Bytes push =
+      hex("A5 22 8A 6C 00 B7 02 00 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 00 04 01 01 05 01 01 06 01 01 07 01 01 "
+          "08 01 00 09 01 02 0A 01 56 0B 02 15 00 0E 01 00 0F 01 00 10 02 38 04 11 02 00 00 12 01 00 13 01 00 16 01 00 "
+          "17 01 00 18 01 01 19 01 01 1A 02 05 00 1B 01 03 1C 01 01 1D 02 2D 00 1E 01 01 20 02 E0 01 1F 01 05 21 01 01 "
+          "22 01 02 23 01 01");
+  // The payload of that documented write
+  const Bytes write = hex("04 01 01 05 01 01 06 02 05 00 07 01 03 08 01 01 09 02 2D 00 0A 01 01 0B 01 05 "
+                          "0C 02 E0 01 0D 01 01 0E 01 02 0F 01 01");
+  auto sent_payload = [](const Rig &rig) {
+    const Bytes *f = rig.platform.last_with(0x02, 0x55);
+    return f == nullptr ? Bytes{} : Bytes(f->begin() + 10, f->end());
+  };
+  {
+    Rig rig("VITAL200S");
+    rig.feed(push, 1000);
+    CHECK(rig.host.switches.count(SwitchType::WHITE_NOISE) == 1 && rig.host.switches[SwitchType::WHITE_NOISE]);
+    CHECK(rig.host.numbers[NumberType::WHITE_NOISE_MIN] == 45);
+    CHECK(rig.host.numbers[NumberType::WHITE_NOISE_FAN_LEVEL] == 1);
+  }
+  for (const char *model : {"VITAL100S", "VITAL200S"}) {
+    Rig rig(model);
+    rig.feed(push, 1000);
+    rig.device.on_switch_command(SwitchType::WHITE_NOISE, false);
+    Bytes want = write;
+    want[15] = 0x00;
+    CHECK(sent_payload(rig) == want);
+  }
+  {
+    // 0x2D -> 0x2A, the captured change (devices/commands_vital_sleep_conf.png, "WHITE NOISE")
+    Rig rig("VITAL200S");
+    rig.feed(push, 1000);
+    rig.device.on_number_command(NumberType::WHITE_NOISE_MIN, 42);
+    Bytes want = write;
+    want[18] = 0x2A;
+    CHECK(sent_payload(rig) == want);
+  }
+  {
+    Rig rig("VITAL200S");
+    rig.feed(push, 1000);
+    rig.device.on_number_command(NumberType::WHITE_NOISE_FAN_LEVEL, 4);
+    Bytes want = write;
+    want[22] = 0x04;
+    CHECK(sent_payload(rig) == want);
+  }
+  {
+    // Row 119, quick clean at "Minimum" (0): the 0 is shown, and stays in the
+    // next write. White noise takes it too.
+    Rig rig("VITAL200S");
+    rig.feed(hex("A5 22 0E 6C 00 2B 02 00 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 00 04 01 01 05 01 01 06 01 01 07 "
+                 "01 01 08 01 00 09 01 01 0A 01 64 0B 02 01 00 0E 01 00 0F 01 00 10 02 07 01 11 02 00 00 12 01 01 13 01 "
+                 "00 16 01 00 17 01 00 18 01 01 19 01 01 1A 02 EF 00 1B 01 00 1C 01 01 1D 02 2A 00 1E 01 01 20 02 3F 00 "
+                 "1F 01 04 21 01 01 22 01 00 23 01 04"),
+             1000);
+    CHECK(rig.host.numbers[NumberType::QUICK_CLEAN_FAN_LEVEL] == 0);
+    rig.device.on_number_command(NumberType::WHITE_NOISE_FAN_LEVEL, 0);
+    CHECK(sent_payload(rig) == hex("04 01 01 05 01 01 06 02 EF 00 07 01 00 08 01 01 09 02 2A 00 0A 01 00 0B 01 04 "
+                                   "0C 02 3F 00 0D 01 01 0E 01 00 0F 01 04"));
+  }
+  {
+    // Without the 12 preferences nothing can be sent: the entities go back
+    Rig rig("VITAL100S");
+    rig.device.on_switch_command(SwitchType::WHITE_NOISE, true);
+    rig.device.on_number_command(NumberType::WHITE_NOISE_MIN, 42);
+    CHECK(rig.platform.tx.empty());
+    CHECK(rig.host.switches.count(SwitchType::WHITE_NOISE) == 1 && !rig.host.switches[SwitchType::WHITE_NOISE]);
+    CHECK(std::isnan(rig.host.numbers[NumberType::WHITE_NOISE_MIN]));
+    bool on = false;
+    CHECK(!rig.device.try_get_switch_state(SwitchType::WHITE_NOISE, on));
+  }
+  {
+    // Sprout: the sound switch and numbers stay out of the bulk write
+    Rig sprout("SPROUT");
+    sprout.feed(push, 1000);
+    sprout.platform.tx.clear();
+    sprout.device.on_number_command(NumberType::WHITE_NOISE_MIN, 42);
+    sprout.device.on_number_command(NumberType::WHITE_NOISE_FAN_LEVEL, 4);
+    CHECK(sprout.platform.tx.empty());
+    sprout.device.on_switch_command(SwitchType::WHITE_NOISE, false);
+    sprout.device.on_number_command(NumberType::SLEEP_FAN_LEVEL, 5);
+    CHECK(sent_payload(sprout) == write);
+  }
+  {
+    // Sprout: still the sound command, no bulk write
+    Rig sprout("SPROUT");
+    sprout.device.on_switch_command(SwitchType::WHITE_NOISE, true);
+    CHECK(sprout.platform.last_with(0x07, 0x55) != nullptr);
+    CHECK(sprout.platform.last_with(0x02, 0x55) == nullptr);
+  }
+  {
+    // Same tags on a Pet Pro: none of the three
+    Rig petpro("VITALPETPRO");
+    petpro.feed(push, 1000);
+    CHECK(petpro.host.fan_reports == 1);
+    CHECK(petpro.host.switches.count(SwitchType::WHITE_NOISE) == 0);
+    CHECK(petpro.host.numbers.count(NumberType::WHITE_NOISE_MIN) == 0);
+    CHECK(petpro.host.numbers.count(NumberType::WHITE_NOISE_FAN_LEVEL) == 0);
+  }
+}
+
 // Every command the builder makes, byte for byte as the stock ESP sent it
 static void test_vitalpetpro_commands() {
   Rig rig("VITALPETPRO");
@@ -2600,6 +2703,7 @@ int main() {
   test_classic300s_status();
   test_classic300s_commands();
   test_classic300s_timer();
+  test_vital_white_noise();
   test_vitalpetpro_status();
   test_vitalpetpro_commands();
   test_vitalpetpro_filter();

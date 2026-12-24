@@ -323,6 +323,10 @@ number:
     type: white_noise_min
   - platform: levoit
     levoit: dev
+    name: "white_noise_fan_level_number"
+    type: white_noise_fan_level
+  - platform: levoit
+    levoit: dev
     name: "sleep_mode_min"
     type: sleep_mode_min
   - platform: levoit

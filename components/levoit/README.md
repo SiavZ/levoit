@@ -573,6 +573,16 @@ Pet mode and the app's Auto plus scenes are not on the MCU. Nothing reaches the 
 | Timer Set | text_sensor | `timer_duration_initial` | Originally set timer as a readable string (for example "2h 30 min") |
 | Timer Remaining | text_sensor | `timer_duration_remaining` | Time left on the active timer (for example "1h 15 min") |
 
+#### Custom Sleep: White Noise
+
+On the Vital 100S / 200S, white noise is a step of Custom sleep in which the fan runs at a set level for a time. The MCU applies these settings only when the sleep mode type (`sleep_preference`) is not Default. Nothing is sent until the MCU has reported all 12 sleep settings; no capture shows that a Vital 100S does. Not tested on hardware.
+
+| Feature | Type | Config Key | Description |
+|---------|----|------------|-------------|
+| White Noise Preset | switch | `white_noise` | The step on/off **Vital 100S / 200S**. On the Sprout, this key sends the white noise command to the MCU; the ESP32 plays nothing |
+| White Noise Minutes | number | `white_noise_min` | 1–239 min **Vital 100S / 200S** |
+| White Noise Fan Level | number | `white_noise_fan_level` | 0–4, 0 = minimum (not in a capture) **Vital 100S / 200S** |
+
 #### Filter Lifetime
 
 | Feature | Type | Config Key | Description |

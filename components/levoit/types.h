@@ -89,6 +89,8 @@ namespace levoit
             WARM_LEVEL = 22,            // LV600S: retained warm mist level (0–3)
             AUTO_CLEAN_TIME = 23,       // Vital Pet Pro: auto clean time of day, minutes after midnight (ESP side; a time entity in ESPHome)
             AUTO_CLEAN_AFTER = 24,      // Vital Pet Pro: Auto: clean once this % of the filter is used since the last clean (ESP side)
+            // No flat alias: that name is SelectType::WHITE_NOISE_FAN_LEVEL below
+            WHITE_NOISE_FAN_LEVEL = 25, // Vital 100S/200S: fan level of the white noise sleep step (TLV 0x1E)
         };
         // Note: indices 0-11 must stay stable (serialized to preferences)
         // NumberType aliases (flat namespace)
