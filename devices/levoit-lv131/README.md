@@ -38,7 +38,11 @@ This page has the steps that are particular to the LV-PUR131.
 ## Features
 - Wi-Fi on a machine that was never supposed to have it.
 - A temperature sensor.
-- All the features of the S model.
+- The features of the S model's C3 config, except Child Lock and "Display on at power on".
+- Timer: 30 minutes to 12 hours with the Timer button, any minute up to 12 hours from Home Assistant (`Timer (min)`).
+- Auto follows each change of the AQI level
+- A turn-on from Home Assistant with a speed runs at that speed
+- After a restart the fan is off. The next turn-on without a speed uses the last mode
 
 ## 1. Build the firmware
 
