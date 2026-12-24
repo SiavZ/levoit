@@ -2492,6 +2492,38 @@ static void test_timer_day() {
   CHECK(sent && Bytes(sent->begin() + 10, sent->end()) == hex("44 51 01 00"));
 }
 
+// The "Timer Duration" text goes back to "Off" with the timer number.
+static void test_vital_timer_end() {
+  // Eleva 300X (devices/levoit-eleva-300x/uart/saleae/timer.sal, 56.146 and
+  // 59.200): 1 h set, then cancelled; this MCU answers with both values 0.
+  // That path was right before; these checks keep it so
+  Rig eleva("ELEVA300X");
+  eleva.feed(hex("A5 12 9B 13 00 E9 02 1A 50 00 01 04 10 0E 00 00 02 04 0A 0E 00 00 03 01 00"), 1000);
+  CHECK(eleva.host.numbers[NumberType::TIMER] == 60);
+  CHECK(eleva.host.texts[TextSensorType::TIMER_DURATION_INITIAL] == "1h 0 min");
+  eleva.feed(hex("A5 12 A3 13 00 17 02 1A 50 00 01 04 00 00 00 00 02 04 00 00 00 00 03 01 00"), 2000);
+  CHECK(eleva.host.numbers[NumberType::TIMER] == 0);
+  CHECK(eleva.host.texts[TextSensorType::TIMER_DURATION_INITIAL] == "Off");
+
+  // The running reply is the one in devices/Levoit Uart Communication.xlsx, sheet
+  // "Commands and Responses", row 115 (60 s set, 30 s left), with 1 h and 58 min
+  // in place of its seconds. The empty reply is not in a capture.
+  for (const char *model : {"VITAL100S", "VITAL200S", "SPROUT", "EVERESTAIR", "ELEVA300X", "VITALPETPRO"}) {
+    Rig rig(model);
+    Bytes running = hex("A5 12 10 10 00 00 02 1A 50 00 01 04 10 0E 00 00 02 04 98 0D 00 00");
+    levoit_finalize_message(running, 0x10);
+    rig.feed(running, 1000);
+    CHECK(rig.host.texts[TextSensorType::TIMER_DURATION_INITIAL] == "1h 0 min");
+    CHECK(rig.host.texts[TextSensorType::TIMER_DURATION_CURRENT] == "58 min");
+    Bytes ended = hex("A5 12 11 04 00 00 02 1A 50 00");
+    levoit_finalize_message(ended, 0x11);
+    rig.feed(ended, 2000);
+    CHECK(rig.host.numbers[NumberType::TIMER] == 0 && rig.host.sensors[SensorType::TIMER_CURRENT] == 0);
+    CHECK(rig.host.texts[TextSensorType::TIMER_DURATION_CURRENT] == "Off");
+    CHECK(rig.host.texts[TextSensorType::TIMER_DURATION_INITIAL] == "Off");
+  }
+}
+
 static void test_vitalpetpro_timer() {
   {
     // After a boot the timer reads idle, not unknown
@@ -2571,6 +2603,7 @@ int main() {
   test_vitalpetpro_status();
   test_vitalpetpro_commands();
   test_vitalpetpro_filter();
+  test_vital_timer_end();
   test_vitalpetpro_timer();
   test_vitalpetpro_auto_clean();
   if (failures == 0)

@@ -29,6 +29,7 @@ namespace levoit
           {
             self->stop_timer();
             self->publish_number(NumberType::TIMER, 0);
+            self->publish_text_sensor(TextSensorType::TIMER_DURATION_INITIAL, format_duration_minutes(0));
             self->publish_sensor(SensorType::TIMER_CURRENT, 0);
             self->publish_text_sensor(TextSensorType::TIMER_DURATION_CURRENT, format_duration_minutes(0));
           }
