@@ -45,6 +45,7 @@ class LevoitSproutLight : public light::LightOutput {
   light::LightEffect *effects_[1]{nullptr};
   bool breathing_active_{false};
   bool publishing_{false};
+  bool synced_{false};  // a status has set the light since the start
 };
 
 // OasisMist 450S night light (CMD 01 C2 40): on/off and R, G, B bytes. The app
