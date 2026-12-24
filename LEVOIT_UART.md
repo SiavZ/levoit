@@ -393,7 +393,7 @@ Status `02 00 55`, where it differs from the table above:
 | `0x2F` | 2 | Self clean left | LE16 seconds, down 5 per status |
 | `0x30` | 2 | Self clean length | LE16 seconds: `720` new, less on a resume |
 | `0x31` | 1 | TVOC level | `01`–`04` |
-| `0x33` | 2 | Self clean done | LE16 seconds the paused run had cleaned; `0` after a complete run |
+| `0x33` | 2 | Self clean done | LE16 seconds the last paused run had cleaned, kept through a resume; `0` after a complete run |
 | `0x34` | 4 | TVOC | LE32, 1–500 as the app shows it |
 | `0x35` | 1 | Display mode | `01` always on, `02` on a schedule |
 | `0x36`, `0x37` | 4 | Display on from, until | LE32 seconds of the day (`28800` = 08:00); the original module, not the MCU, switches the display |
