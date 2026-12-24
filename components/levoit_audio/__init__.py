@@ -85,11 +85,12 @@ async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
 
-    # Pass pin numbers as build-time defines — used in levoit_audio.cpp
-    cg.add_build_flag(f"-DSPROUT_I2S_BCLK=(gpio_num_t){config[CONF_BCLK_PIN]}")
-    cg.add_build_flag(f"-DSPROUT_I2S_LRCLK=(gpio_num_t){config[CONF_LRCLK_PIN]}")
-    cg.add_build_flag(f"-DSPROUT_I2S_DOUT=(gpio_num_t){config[CONF_DOUT_PIN]}")
-    cg.add_build_flag(f"-DSPROUT_AMP_ENABLE=(gpio_num_t){config[CONF_AMP_ENABLE_PIN]}")
+    # Pin numbers for levoit_audio.cpp. Not build flags: PlatformIO passes those
+    # through a shell, which fails on the parentheses.
+    cg.add_define("SPROUT_I2S_BCLK", cg.RawExpression(f"(gpio_num_t) {config[CONF_BCLK_PIN]}"))
+    cg.add_define("SPROUT_I2S_LRCLK", cg.RawExpression(f"(gpio_num_t) {config[CONF_LRCLK_PIN]}"))
+    cg.add_define("SPROUT_I2S_DOUT", cg.RawExpression(f"(gpio_num_t) {config[CONF_DOUT_PIN]}"))
+    cg.add_define("SPROUT_AMP_ENABLE", cg.RawExpression(f"(gpio_num_t) {config[CONF_AMP_ENABLE_PIN]}"))
 
     # ESPHome leaves both IDF components out of the build unless a component
     # asks for them. Asking here means the build no longer depends on the

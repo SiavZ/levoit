@@ -6,7 +6,7 @@
 //
 // Place vendor/dr_mp3.h next to this file.
 //
-// Pin defines come from build flags set by __init__.py:
+// Pin defines come from esphome/core/defines.h, set by __init__.py:
 //   SPROUT_I2S_BCLK, SPROUT_I2S_LRCLK, SPROUT_I2S_DOUT, SPROUT_AMP_ENABLE
 // ---------------------------------------------------------------------------
 
@@ -40,7 +40,7 @@ static const char *const TAG_AUDIO = "levoit.audio";
 #define SPROUT_DMA_BUF_COUNT  8
 #define SPROUT_DMA_BUF_LEN    512
 
-// SPROUT_I2S_BCLK / LRCLK / DOUT / AMP_ENABLE come from build flags
+// SPROUT_I2S_BCLK / LRCLK / DOUT / AMP_ENABLE come from esphome/core/defines.h
 
 // ---------------------------------------------------------------------------
 // SPIFFS mount
