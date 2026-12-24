@@ -925,6 +925,32 @@ static void test_lv600s_status_guard() {
   CHECK(purifier.host.fan_reports == 0 && purifier.host.sensors.count(SensorType::HUMIDITY) == 0);
 }
 
+// Fault names from the stock service codes (devices/levoit-lv600s/PROTOCOL.md,
+// "Fault diagnostics"), on the panel-mode-timer.csv push at 2230 ms with
+// payload byte 15 changed and the checksum recomputed.
+static void test_lv600s_fault_names() {
+  const struct { uint8_t raw; const char *text; } cases[] = {
+      {1, "E1: Dry-run protection (11601000)"},
+      {2, "E2: PTC heater (11602000)"},
+      {3, "E3: Overtemperature (11603000)"},
+      {4, "E4: Water fault (11604000)"},
+      {5, "MCU code 5 (11014000)"},
+      {6, "E6: Communication fault (11607000)"},
+      {9, "Unknown MCU fault (raw 9)"},
+      {0, "No reported MCU fault"},
+  };
+  Rig rig("LV600S");
+  uint32_t now = 0;
+  for (const auto &c : cases) {
+    auto push = hex("A5 02 30 18 00 77 01 11 41 00 38 00 01 01 00 00 64 00 64 29 14 01 05 01 00 00 00 00 00 00");
+    push[25] = c.raw;
+    levoit_finalize_message(push, push[2]);
+    rig.feed(push, ++now);
+    CHECK(rig.host.texts[TextSensorType::ERROR_MESSAGE] == c.text);
+    CHECK(rig.host.binaries[BinarySensorType::MCU_FAULT] == (c.raw != 0));
+  }
+}
+
 static void test_lv600s_shared_commands() {
   Rig rig("LV600S");
   auto &device = rig.device;
@@ -2889,6 +2915,7 @@ int main() {
   test_parser();
   test_lv600s_captures();
   test_lv600s_status_guard();
+  test_lv600s_fault_names();
   test_lv600s_shared_commands();
   test_lv600s_deferred_fan_cancelled();
   test_oasismist_status();
