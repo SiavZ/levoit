@@ -43,7 +43,7 @@ all devices. This page has the steps that are particular to the Core 600S.
 | Reset Filter Stats | button | Resets CADR/runtime counters |
 | Timer | number | Run timer in minutes |
 | MCU Version | text_sensor | |
-| Error | text_sensor | "Ok" or "Sensor Error" |
+| Error | text_sensor | Always "Ok". The firmware does not read an error from this MCU |
 
 ## 1. Build the firmware
 

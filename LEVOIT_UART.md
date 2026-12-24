@@ -38,7 +38,7 @@ Main reference: [protocol sheet](https://docs.google.com/spreadsheets/d/1vSKuPWY
 
 ```
 [0]  0xA5          start byte
-[1]  msg_type      0x22=SEND  0x12=ACK  0x52=ACK (Core600S / Sprout)
+[1]  msg_type      0x22=SEND  0x12=ACK  0x52=ACK (ESP) or refusal (MCU), refer to Message Types
 [2]  counter       increments per sent packet, starts at 0x10; MCU echoes ESP's counter
 [3]  length        number of bytes after the checksum byte: msg.size() - 6
 [4]  0x00          reserved
@@ -62,7 +62,10 @@ Main reference: [protocol sheet](https://docs.google.com/spreadsheets/d/1vSKuPWY
 |-------|------|-----------|-------|
 | `0x22` | SEND | both | Normal message carrying payload |
 | `0x12` | ACK  | both | Acknowledgement, minimal or no payload |
-| `0x52` | ACK  | MCU→ESP | Core600S and Sprout — replaces `0x12` with trailing `0x01` |
+| `0x52` | ACK  | ESP→MCU | Core600S — replaces `0x12`, with trailing `0x01` ([dump](./devices/levoit-core600s/uart/core600s_dump.txt)). Sprout — one frame, before the `0x12` for a `02 08 55` event ([dump](./devices/levoit-sprout/uart/uart_dumps)) |
+| `0x52` | ACK  | ESP→MCU | Superior 6000S — the component answers a filter reset at the panel (`02 44 55`) with it |
+| `0x52` | Refusal | MCU→ESP | Classic 300S — a refused command, with a code ([notes](./devices/levoit-classic-300s/PROTOCOL.md)) |
+| `0x52` | Refusal | MCU→ESP | Superior 6000S — answers an ACK sent as `01 30 55` for a `02 30 55` status, for example `A5 52 27 04 00 21 02 30 55 35` ([`dry_controls.txt`](./devices/levoit-superior-6000s/uart/dry_controls.txt), 64 such frames) |
 
 ### `0x22` CMD Families
 
@@ -175,7 +178,7 @@ The payload starts at frame byte **[10]** (offset 0 in the payload arrays below)
 | 13 | B.23 | Child lock | `0x00`=off, `0x01`=on |
 | 14 | B.24 | Auto mode | `0x00`=Default, `0x01`=Quiet, `0x02`=Room Size |
 | 15–16 | B.25–B.26 | Efficiency area | LE16 raw (refer to [Room Size Encoding](#room-size-encoding)) |
-| 17 | B.27 | Error | `0x00`=ok, non-zero=sensor error |
+| 17 | B.27 | Error | `0x00`=ok, non-zero=perhaps a sensor error; no capture of a fault confirms it |
 
 ### Core 300S — CMD `01 32 40` (19 bytes)
 
@@ -260,7 +263,7 @@ Each block is `[tag:1] [len:1] [value:len]`.
 | `0x07` | 1 | Display state | display on/off state | — |
 | `0x08` | 1 | Unknown | — | — |
 | `0x09` | 1 | AQI | `0x01`–`0x04` | `aqi` sensor |
-| `0x0A` | 1 | Air quality detail | `0x00`=sensor error, non-zero=ok | `error_message` |
+| `0x0A` | 1 | Air quality in percent | 100 at PM2.5 1, 86 at 21, 65 at 122 (sheet, "Vital 200s"); `0x00`=sensor error | `error_message` |
 | `0x0B` | 2 | PM2.5 | LE16 µg/m³ | `pm25` sensor |
 | `0x0C` | 2 | PM1.0 raw | LE16 raw count *(Sprout only)* | `pm1_0` sensor |
 | `0x0D` | 2 | PM10 raw | LE16 raw count *(Sprout only)* | `pm10` sensor |
