@@ -101,6 +101,8 @@ def turn_on(program, speed, home, statuses, stop_cleanly):
         process = subprocess.Popen([program], stdout=log, stderr=subprocess.STDOUT,
                                    env={**os.environ, 'HOME': home, 'ESPHOME_PREFDIR': home, 'PTY': os.ttyname(port), 'CASE': str(speed)})
     start = time.monotonic()
+    # Not synchronised with the program, and need not be: the pseudo terminal keeps what is written before
+    # the program opens it, so both statuses are read before its turn-on, 3 s after its own start
     statuses = [(start + 1 + 0.6 * i, status) for i, status in enumerate(statuses)]  # fan-host.yaml turns on at 3 s
     end = start + 60  # a busy machine can take many seconds to start the program
     received, commands, powered = b'', [], False
