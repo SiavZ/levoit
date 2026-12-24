@@ -106,6 +106,7 @@ static uint8_t to_byte_(float value) {
 
 void LevoitNightlight::write_state(light::LightState *state) {
   if (parent_ == nullptr) return;
+  if (!reported_) return;  // ESPHome's "off" at startup would also clear the colour
   // During a transition ESPHome writes every loop; send the end value only.
   if (state->is_transformer_active()) return;
   const auto &values = state->current_values;
@@ -115,7 +116,7 @@ void LevoitNightlight::write_state(light::LightState *state) {
   const uint8_t green = to_byte_(values.get_green() * brightness);
   const uint8_t blue = to_byte_(values.get_blue() * brightness);
   // Nothing to send when the light only shows what the MCU reported
-  if (reported_ && on == reported_on_ &&
+  if (on == reported_on_ &&
       (!on || (red == reported_rgb_[0] && green == reported_rgb_[1] && blue == reported_rgb_[2])))
     return;
   ESP_LOGD(TAG, "Night light %s: %02X %02X %02X", on ? "on" : "off", red, green, blue);
@@ -123,13 +124,15 @@ void LevoitNightlight::write_state(light::LightState *state) {
 }
 
 void LevoitNightlight::apply_from_mcu(bool on, uint8_t red, uint8_t green, uint8_t blue) {
+  const bool first = !reported_;
   reported_ = true;
   reported_on_ = on;
   reported_rgb_[0] = red;
   reported_rgb_[1] = green;
   reported_rgb_[2] = blue;
   if (state_ == nullptr) return;
-  if (state_->is_transformer_active()) return;
+  // The first status also ends the transition of ESPHome's "off" at startup
+  if (!first && state_->is_transformer_active()) return;
   auto call = state_->make_call();
   call.set_transition_length(0);
   call.set_state(on);
