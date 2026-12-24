@@ -23,7 +23,7 @@ This page has the information that is particular to the LV600S.
 ## Features
 
 The features are power, display, Manual/Auto/Sleep, target RH 40–80%, mist 1–9,
-warmth 0–3 and a timer up to 720 minutes. Original Auto and unknown mode are
+warmth 0–3 and a timer up to 1439 minutes. Original Auto and unknown mode are
 display-only. The shared model exposes one ESPHome fan for power, nine mist
 levels, and the presets Manual, Sleep and Humidity. Selecting a level wakes the
 appliance if necessary and selects Manual. The component waits for a safe,

@@ -77,6 +77,7 @@ number:
   # Hours, 0 = off. The ESP runs this countdown itself — see the README.
   - platform: levoit
     levoit: levoitsuperior6000
+    id: superior_timer
     name: "Timer"
     type: timer
     icon: mdi:timer-outline
@@ -122,6 +123,7 @@ sensor:
     name: "Timer Remaining"
     type: timer_current
     unit_of_measurement: h
+    accuracy_decimals: 2
 
 select:
   - platform: levoit

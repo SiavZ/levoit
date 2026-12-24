@@ -30,4 +30,5 @@ esp32:
 
 packages:
   common: !include common.yaml
+  timer_step: !include timer-step.yaml
   source: !include ../packages/source_local.yaml
