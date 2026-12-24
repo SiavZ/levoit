@@ -36,10 +36,15 @@ the LV-PUR 131S.
 
 * **Home Assistant Integration** (no cloud necessary)
   * Full fan support: 3 manual speeds, plus Auto and Sleep modes
+  * Auto follows each change of the AQI level
+  * A turn-on from HA with a speed runs at that speed
+  * After a restart the fan is off. The next turn-on without a speed uses the last mode
   * Filter lifetime tracking from the actual runtime and usage
   * Display on/off control and brightness
   * Reset filter button (hold for 5s until the beep, or trigger it from HA)
-  * Timer support (30 minutes to 12 hours)
+  * Timer support (30 minutes to 12 hours with the Timer button, any minute up to 12 hours from HA) (`levoit-lv131s-c3.yaml` only)
+  * Child Lock: the buttons of the panel and the reset filter button do nothing. To turn it off at the panel, hold the Display button for 5 seconds (`levoit-lv131s-c3.yaml` only)
+  * Display on at power on: every turn-on (a button of the panel, or Home Assistant) lights the display, or leaves the display as it is (`levoit-lv131s-c3.yaml` only)
 
 * **Unique Features**
   * Hidden Doom! easter egg (hold the Sleep button for 4 seconds)

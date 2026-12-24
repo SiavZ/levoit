@@ -1,0 +1,75 @@
+name: Device configs
+
+# The LV-PUR131 and LV-PUR131S configs are the whole firmware: they use no
+# component of this repository and have no builder file, so neither the compile
+# tests nor the builder check builds them. This does.
+on:
+  pull_request:
+    paths:
+      - 'devices/levoit-lv131/*.yaml'
+      - 'devices/levoit-lv131s/*.yaml'
+      - '.github/workflows/device-configs.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'devices/levoit-lv131/*.yaml'
+      - 'devices/levoit-lv131s/*.yaml'
+      - '.github/workflows/device-configs.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    name: ${{ matrix.config }} · esphome ${{ matrix.esphome }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # the same two versions as the compile tests
+        esphome: ['latest', '2026.6.0']
+        config:
+          - levoit-lv131/levoit-lv131-c3.yaml
+          - levoit-lv131s/levoit-lv131s-c3.yaml
+          - levoit-lv131s/levoit-lv131s.yaml
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Cache PlatformIO
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            ~/.cache/pip
+          # Not the key of compile-tests.yml, and one per config: they build for different boards
+          key: pio-device-${{ runner.os }}-esphome-${{ matrix.esphome }}-${{ matrix.config }}-${{ hashFiles('devices/levoit-lv131*/*.yaml') }}
+          restore-keys: pio-device-${{ runner.os }}-esphome-${{ matrix.esphome }}-${{ matrix.config }}-
+
+      - name: Install ESPHome ${{ matrix.esphome }}
+        run: |
+          if [ "${{ matrix.esphome }}" = "latest" ]; then
+            pip install esphome
+          else
+            pip install "esphome==${{ matrix.esphome }}"
+          fi
+          esphome version
+
+      # Placeholders for every secret the three configs name
+      - name: Secrets
+        run: |
+          for d in devices/levoit-lv131 devices/levoit-lv131s; do
+            printf '%s\n' 'name: levoit-test' 'wifi_ssid: test' 'wifi_password: testtest' \
+              'wifi_ap_password: testtest' 'ota_password: testtest' \
+              'api_key: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=' > $d/secrets.yaml
+          done
+
+      - name: esphome compile
+        run: |
+          cd devices/$(dirname ${{ matrix.config }})
+          esphome compile $(basename ${{ matrix.config }})
